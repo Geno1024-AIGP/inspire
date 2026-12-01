@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.geno1024.aigp.inspire.core.AgentBackends
+import com.geno1024.aigp.inspire.core.BackendInfo
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -17,12 +19,16 @@ private val Context.dataStore by preferencesDataStore(name = "inspire_settings")
 data class ServerProfile(
     val id: String,
     val url: String,
+    val backend: String = AgentBackends.OPENCODE_ID,
     val username: String? = null,
     val password: String? = null,
     val name: String = "",
 ) {
     val displayName: String
         get() = name.takeIf { it.isNotBlank() } ?: url.removePrefix("http://").removePrefix("https://")
+
+    val backendInfo: BackendInfo
+        get() = AgentBackends.info(backend)
 }
 
 @Serializable
@@ -108,10 +114,17 @@ class SettingsRepository(private val context: Context) {
     }
 
     companion object {
-        fun newServer(url: String, username: String?, password: String?, name: String): ServerProfile =
+        fun newServer(
+            url: String,
+            username: String?,
+            password: String?,
+            name: String,
+            backend: String = AgentBackends.OPENCODE_ID,
+        ): ServerProfile =
             ServerProfile(
                 id = UUID.randomUUID().toString(),
                 url = url,
+                backend = backend,
                 username = username?.takeIf { it.isNotBlank() },
                 password = password?.takeIf { it.isNotBlank() },
                 name = name.trim(),

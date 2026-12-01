@@ -18,7 +18,7 @@ data class ChatState(
  * can feed every screen. The reducer is pure, which keeps streaming logic
  * testable without a server.
  */
-fun ChatState.applyEvent(event: OpenCodeEvent, sessionId: String): ChatState {
+fun ChatState.applyEvent(event: AgentEvent, sessionId: String): ChatState {
     val sid = event.string("sessionID")
     if (sid != null && sid != sessionId) return this
 
@@ -178,7 +178,7 @@ fun ChatState.setFull(assistantId: String, text: String, reasoning: Boolean): Ch
 }
 
 private fun ChatState.upsertTool(
-    event: OpenCodeEvent,
+    event: AgentEvent,
     status: String?,
     name: String? = null,
     input: String? = null,

@@ -8,13 +8,14 @@ import com.geno1024.aigp.inspire.data.ServerProfile
 import com.geno1024.aigp.inspire.data.Selections
 import com.geno1024.aigp.inspire.data.SettingsRepository
 import com.geno1024.aigp.inspire.data.SettingsRepository.Companion.sessionKey
+import com.geno1024.aigp.inspire.core.AgentBackend
+import com.geno1024.aigp.inspire.core.AgentBackends
+import com.geno1024.aigp.inspire.core.AgentEvent
 import com.geno1024.aigp.inspire.core.AgentInfo
 import com.geno1024.aigp.inspire.core.ChatMessage
 import com.geno1024.aigp.inspire.core.ChatState
 import com.geno1024.aigp.inspire.core.FileEntry
 import com.geno1024.aigp.inspire.core.ModelInfo
-import com.geno1024.aigp.inspire.core.OpenCodeClient
-import com.geno1024.aigp.inspire.core.OpenCodeEvent
 import com.geno1024.aigp.inspire.core.PermissionRequest
 import com.geno1024.aigp.inspire.core.ServerInfo
 import com.geno1024.aigp.inspire.core.Session
@@ -113,7 +114,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _permissions = MutableStateFlow<List<PermissionRequest>>(emptyList())
     val permissions: StateFlow<List<PermissionRequest>> = _permissions.asStateFlow()
 
-    private var client: OpenCodeClient? = null
+    private var client: AgentBackend? = null
     private var eventJob: Job? = null
     private var selections = Selections()
 
@@ -150,7 +151,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _message.value = null
         viewModelScope.launch {
             try {
-                val created = OpenCodeClient(profile.url, profile.username, profile.password)
+                val created = AgentBackends.create(
+                    profile.backendInfo,
+                    profile.url,
+                    profile.username,
+                    profile.password,
+                )
                 val info = withContext(Dispatchers.IO) { created.health() }
                 client = created
                 _serverInfo.value = info
@@ -629,7 +635,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun handleEvent(event: OpenCodeEvent) {
+    private fun handleEvent(event: AgentEvent) {
         val sid = event.string("sessionID")
         val active = _activeSession.value?.id
 
@@ -683,7 +689,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun belongsToCurrentProject(event: OpenCodeEvent): Boolean {
+    private fun belongsToCurrentProject(event: AgentEvent): Boolean {
         val directory = event.directory ?: return true
         val project = _project.value?.path ?: return true
         return directory.trimEnd('/') == project.trimEnd('/')

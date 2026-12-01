@@ -135,8 +135,8 @@ data class PermissionRequest(
     val message: String? = null,
 )
 
-/** A single event from `GET /api/event`, already unwrapped. */
-data class OpenCodeEvent(
+/** A backend-agnostic event, already unwrapped by an adapter. */
+data class AgentEvent(
     val type: String,
     val directory: String? = null,
     val created: Long = 0L,
@@ -147,3 +147,9 @@ data class OpenCodeEvent(
 
     fun objectValue(key: String): JsonObject? = data[key] as? JsonObject
 }
+
+/** One page of transcript messages, oldest first; [next] fetches the page before it. */
+data class MessagesPage(
+    val items: List<ChatMessage>,
+    val next: String?,
+)

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
- * OpenCode 2.x client.
+ * OpenCode 2.x adapter for [AgentBackend].
  *
  * Everything here is plain Kotlin so a desktop client can reuse the same data
  * layer. Android-specific concerns (DataStore, notifications) live in `:app`.
@@ -21,18 +21,18 @@ class OpenCodeClient(
     serverUrl: String,
     username: String? = null,
     password: String? = null,
-) {
+) : AgentBackend {
     val transport = HttpTransport(serverUrl, username, password)
     private val json = transport.json
 
-    suspend fun health(): ServerInfo {
+    override suspend fun health(): ServerInfo {
         val info = transport.execute("GET", "/api/info") { text ->
             json.decodeFromString(V2Info.serializer(), text)
         }
         return ServerInfo(version = info.version, hostname = info.hostname, urls = info.urls)
     }
 
-    suspend fun location(): LocationInfo =
+    override suspend fun location(): LocationInfo =
         transport.execute("GET", "/api/location") { text ->
             if (text.isBlank()) LocationInfo()
             else json.decodeFromString(V2LocationInfo.serializer(), text).let { info ->
@@ -50,7 +50,7 @@ class OpenCodeClient(
      * Lists the direct children of [directory] on the server. Entries come back
      * relative to it; [FileEntry.absolutePath] is the path the app stores.
      */
-    suspend fun listDirectory(directory: String): List<FileEntry> {
+    override suspend fun listDirectory(directory: String): List<FileEntry> {
         val root = directory.trimEnd('/').ifEmpty { "/" }
         return transport.execute(
             "GET",
@@ -73,7 +73,7 @@ class OpenCodeClient(
         }
     }
 
-    suspend fun sessions(directory: String, limit: Int = 200): List<Session> =
+    override suspend fun sessions(directory: String, limit: Int): List<Session> =
         transport.execute(
             "GET",
             "/api/session${transport.query(mapOf("limit" to limit.toString(), "order" to "desc"))}",
@@ -88,7 +88,7 @@ class OpenCodeClient(
             json.decodeFromString(V2SessionEnvelope.serializer(), text).data.toSession()
         }
 
-    suspend fun sessionStatuses(directory: String): Map<String, String> =
+    override suspend fun sessionStatuses(directory: String): Map<String, String> =
         transport.execute(
             "GET",
             "/api/session/active",
@@ -105,12 +105,12 @@ class OpenCodeClient(
             }
         }
 
-    suspend fun createSession(
+    override suspend fun createSession(
         directory: String,
-        title: String? = null,
-        agent: String? = null,
-        providerId: String? = null,
-        modelId: String? = null,
+        title: String?,
+        agent: String?,
+        providerId: String?,
+        modelId: String?,
     ): Session {
         val body = buildJsonObject {
             if (!title.isNullOrBlank()) put("title", title)
@@ -133,7 +133,7 @@ class OpenCodeClient(
         }
     }
 
-    suspend fun renameSession(id: String, title: String) {
+    override suspend fun renameSession(id: String, title: String) {
         transport.execute(
             "PATCH",
             "/api/session/$id",
@@ -141,17 +141,17 @@ class OpenCodeClient(
         ) {}
     }
 
-    suspend fun deleteSession(id: String): Boolean =
+    override suspend fun deleteSession(id: String): Boolean =
         runCatching {
             transport.execute("DELETE", "/api/session/$id") {}
             true
         }.getOrDefault(false)
 
     /** Latest page of messages, oldest first. [before] fetches the page before it. */
-    suspend fun messages(
+    override suspend fun messages(
         sessionId: String,
-        limit: Int = 200,
-        before: String? = null,
+        limit: Int,
+        before: String?,
     ): MessagesPage {
         val path = "/api/session/$sessionId/message" +
             transport.query(
@@ -188,7 +188,7 @@ class OpenCodeClient(
     }
 
     /** Returns the optimistic user message id together with the inbox id, if any. */
-    suspend fun sendPrompt(sessionId: String, text: String): ChatMessage =
+    override suspend fun sendPrompt(sessionId: String, text: String): ChatMessage =
         transport.execute(
             "POST",
             "/api/session/$sessionId/prompt",
@@ -206,7 +206,7 @@ class OpenCodeClient(
             )
         }
 
-    suspend fun abort(sessionId: String): Boolean =
+    override suspend fun abort(sessionId: String): Boolean =
         runCatching {
             transport.execute("POST", "/api/session/$sessionId/interrupt") { body ->
                 if (body.isBlank()) true
@@ -214,7 +214,7 @@ class OpenCodeClient(
             }
         }.getOrDefault(false)
 
-    suspend fun agents(directory: String): List<AgentInfo> =
+    override suspend fun agents(directory: String): List<AgentInfo> =
         transport.execute(
             "GET",
             "/api/agent",
@@ -224,7 +224,7 @@ class OpenCodeClient(
             else json.decodeFromString(V2AgentsEnvelope.serializer(), text).data.map { it.toAgentInfo() }
         }
 
-    suspend fun models(): List<ModelInfo> =
+    override suspend fun models(): List<ModelInfo> =
         transport.execute("GET", "/api/model") { text ->
             if (text.isBlank()) emptyList()
             else json.decodeFromString(V2ModelsEnvelope.serializer(), text).data.map { it.toModelInfo() }
@@ -242,7 +242,7 @@ class OpenCodeClient(
             }
         }
 
-    suspend fun switchAgent(sessionId: String, agent: String) {
+    override suspend fun switchAgent(sessionId: String, agent: String) {
         transport.execute(
             "POST",
             "/api/session/$sessionId/agent",
@@ -250,7 +250,7 @@ class OpenCodeClient(
         ) {}
     }
 
-    suspend fun switchModel(sessionId: String, providerId: String, modelId: String) {
+    override suspend fun switchModel(sessionId: String, providerId: String, modelId: String) {
         transport.execute(
             "POST",
             "/api/session/$sessionId/model",
@@ -263,7 +263,7 @@ class OpenCodeClient(
         ) {}
     }
 
-    suspend fun pendingPermissions(directory: String): List<PermissionRequest> =
+    override suspend fun pendingPermissions(directory: String): List<PermissionRequest> =
         transport.execute(
             "GET",
             "/api/permission/request",
@@ -275,11 +275,11 @@ class OpenCodeClient(
             }
         }
 
-    suspend fun replyPermission(
+    override suspend fun replyPermission(
         sessionId: String,
         requestId: String,
         decision: String,
-        message: String? = null,
+        message: String?,
     ) {
         transport.execute(
             "POST",
@@ -294,7 +294,7 @@ class OpenCodeClient(
     fun eventStream(): Flow<String> = transport.stream("/api/event")
 
     /** Retries the event stream with a bounded backoff; cancelling stops it. */
-    fun events(): Flow<OpenCodeEvent> = kotlinx.coroutines.flow.flow {
+    override fun events(): Flow<AgentEvent> = kotlinx.coroutines.flow.flow {
         var backoff = 1_000L
         while (true) {
             try {
@@ -309,8 +309,3 @@ class OpenCodeClient(
         }
     }
 }
-
-data class MessagesPage(
-    val items: List<ChatMessage>,
-    val next: String?,
-)

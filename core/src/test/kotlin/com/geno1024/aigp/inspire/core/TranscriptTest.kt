@@ -15,7 +15,7 @@ import org.junit.Test
 class TranscriptTest {
     private val session = "ses_1"
 
-    private fun jsonEvent(type: String, vararg values: Pair<String, JsonElement>) = OpenCodeEvent(
+    private fun jsonEvent(type: String, vararg values: Pair<String, JsonElement>) = AgentEvent(
         type = type,
         directory = "/work",
         created = 1_000L,

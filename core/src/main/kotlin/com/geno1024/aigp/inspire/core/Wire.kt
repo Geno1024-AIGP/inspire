@@ -399,7 +399,7 @@ fun jsonText(element: JsonElement?): String? = when (element) {
 }
 
 /** Parses one SSE block from `GET /api/event`. Heartbeats and comments yield null. */
-fun parseEvent(raw: String, json: Json): OpenCodeEvent? {
+fun parseEvent(raw: String, json: Json): AgentEvent? {
     val data = raw.lineSequence()
         .filter { it.startsWith("data:") }
         .map { it.removePrefix("data:").trimStart() }
@@ -413,7 +413,7 @@ fun parseEvent(raw: String, json: Json): OpenCodeEvent? {
     val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: return null
     val created = obj["created"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()?.toLong() ?: 0L
     val directory = obj["location"]?.jsonObject?.get("directory")?.jsonPrimitive?.contentOrNull
-    return OpenCodeEvent(
+    return AgentEvent(
         type = type,
         directory = directory,
         created = created,
