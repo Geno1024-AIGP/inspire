@@ -1,8 +1,9 @@
 # Inspire
 
-An Android client for [OpenCode](https://opencode.ai): connect to your own
-OpenCode server, pick a project folder under a workspace root, and keep a
-coding conversation going from your phone.
+An Android client for coding-agent backends: connect to your own server, pick a
+project folder under a workspace root, and keep a coding conversation going
+from your phone. [OpenCode](https://opencode.ai) is supported today; the backend
+picker is built to take more adapters.
 
 Phase 1 is Android. The data layer lives in a plain Kotlin/JVM module so a
 desktop client can reuse it later.
@@ -11,11 +12,13 @@ desktop client can reuse it later.
 
 | Module | Contents |
 |---|---|
-| `:core` | OpenCode 2.x HTTP/SSE client, wire models, transcript reducer. No Android dependencies. |
+| `:core` | Backend interface, OpenCode 2.x HTTP/SSE adapter, wire models, transcript reducer. No Android dependencies. |
 | `:app` | Compose UI: servers, workspace browser, sessions, chat, permissions, settings. |
 
 `:core` is deliberately UI-free. `ChatState.applyEvent(...)` is a pure reducer,
-so streaming behaviour is unit-tested without a server.
+so streaming behaviour is unit-tested without a server. Screens talk to
+`AgentBackend`; the backend list lives in `AgentBackends`, so adding an adapter
+does not change the UI.
 
 ## Requirements
 
@@ -37,6 +40,7 @@ not use that escape hatch.
 
 ## Connect to a server
 
+Pick a backend in the server editor. OpenCode is the only adapter in this build.
 On the machine that will run the agent:
 
 ```bash
@@ -73,8 +77,9 @@ hand-written tag or workflow value.
 
 ```
 core/src/main/kotlin/com/geno1024/aigp/inspire/core/
+  AgentBackend.kt    backend interface, registry and picker metadata
   HttpTransport.kt   OkHttp transport + Basic auth + SSE
-  OpenCodeClient.kt  v2 endpoints
+  OpenCodeClient.kt  OpenCode v2 adapter
   Wire.kt            v2 DTOs and message/event flattening
   Transcript.kt      ChatState + pure event reducer
   Models.kt          UI-facing models

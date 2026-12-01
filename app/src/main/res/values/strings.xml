@@ -15,24 +15,25 @@
 
     <!-- Servers -->
     <string name="servers_title">Servers</string>
-    <string name="servers_subtitle">Connect to an OpenCode server</string>
+    <string name="servers_subtitle">Connect to a coding-agent backend</string>
     <string name="add_server">Add server</string>
     <string name="edit_server">Edit server</string>
     <string name="server_name">Name (optional)</string>
+    <string name="server_backend">Backend</string>
     <string name="server_url">Server address</string>
-    <string name="server_url_hint">http://192.168.1.10:4096</string>
+    <string name="server_url_hint">http://192.168.1.10:%1$d</string>
     <string name="server_username">Username (optional)</string>
-    <string name="server_username_hint">opencode</string>
     <string name="server_password">Password (optional)</string>
+    <string name="server_backend_and_url">%1$s · %2$s</string>
     <string name="connect">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="connected">Connected</string>
     <string name="connect_failed">Connection failed</string>
     <string name="auth_failed">Wrong username or password</string>
-    <string name="empty_servers">No servers yet. Add the address of a machine running an OpenCode server.</string>
-    <string name="guide_title">Start OpenCode on the host</string>
-    <string name="guide_body">Run\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\nthen enter http://&lt;host-ip&gt;:4096 here. Set OPENCODE_SERVER_PASSWORD on the host to require a password.</string>
-    <string name="server_version">OpenCode %1$s</string>
+    <string name="empty_servers">No servers yet. Add the address of a machine running a supported backend.</string>
+    <string name="guide_title">Start the backend on the host</string>
+    <string name="guide_body">For OpenCode, run\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\nthen enter http://&lt;host-ip&gt;:4096 here. Set OPENCODE_SERVER_PASSWORD on the host to require a password.</string>
+    <string name="server_version">%1$s %2$s</string>
     <string name="disconnect">Disconnect</string>
     <string name="remove_server">Remove server</string>
     <string name="remove_server_confirm">Remove \"%1$s\"? Saved sessions are not affected.</string>
@@ -113,7 +114,7 @@
     <string name="connection">Connection</string>
     <string name="version">Version</string>
     <string name="build_number">Build</string>
-    <string name="about_body">Inspire is a fast client for OpenCode. Pick a project folder, open a session, and keep building.\n\nThis app talks to your own OpenCode server. Server credentials are stored only on this device.</string>
+    <string name="about_body">Inspire is a fast client for your coding agent. Pick a project folder, open a session, and keep building.\n\nConnect to your own backend server. OpenCode is supported today; more backends can be added. Server credentials are stored only on this device.</string>
     <string name="language">Language</string>
     <string name="language_system">System</string>
     <string name="language_en">English</string>
@@ -123,7 +124,7 @@
     <string name="error_generic">Something went wrong: %1$s</string>
     <string name="error_unauthorized">Authentication failed. Check the username and password.</string>
     <string name="error_network">Cannot reach the server. Check the address and network.</string>
-    <string name="error_not_opencode">This does not look like an OpenCode server.</string>
+    <string name="error_not_backend">This does not look like a supported backend server.</string>
     <string name="error_invalid_url">Enter an address starting with http:// or https://</string>
     <string name="error_load_messages">Could not load messages: %1$s</string>
     <string name="error_load_sessions">Could not load sessions: %1$s</string>

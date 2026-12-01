@@ -15,24 +15,25 @@
 
     <!-- Servers -->
     <string name="servers_title">服务器</string>
-    <string name="servers_subtitle">连接 OpenCode 服务器</string>
+    <string name="servers_subtitle">连接编程 Agent 后端</string>
     <string name="add_server">添加服务器</string>
     <string name="edit_server">编辑服务器</string>
     <string name="server_name">名称（可选）</string>
+    <string name="server_backend">后端</string>
     <string name="server_url">服务器地址</string>
-    <string name="server_url_hint">http://192.168.1.10:4096</string>
+    <string name="server_url_hint">http://192.168.1.10:%1$d</string>
     <string name="server_username">用户名（可选）</string>
-    <string name="server_username_hint">opencode</string>
     <string name="server_password">密码（可选）</string>
+    <string name="server_backend_and_url">%1$s · %2$s</string>
     <string name="connect">连接</string>
     <string name="connecting">连接中…</string>
     <string name="connected">已连接</string>
     <string name="connect_failed">连接失败</string>
     <string name="auth_failed">用户名或密码错误</string>
-    <string name="empty_servers">还没有服务器。添加一台运行 OpenCode 服务器的机器地址。</string>
-    <string name="guide_title">在主机上启动 OpenCode</string>
-    <string name="guide_body">运行\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\n然后在这里填入 http://&lt;主机 IP&gt;:4096。如需密码，在主机上设置 OPENCODE_SERVER_PASSWORD。</string>
-    <string name="server_version">OpenCode %1$s</string>
+    <string name="empty_servers">还没有服务器。添加一台运行受支持后端的机器地址。</string>
+    <string name="guide_title">在主机上启动后端</string>
+    <string name="guide_body">以 OpenCode 为例，运行\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\n然后在这里填入 http://&lt;主机 IP&gt;:4096。如需密码，在主机上设置 OPENCODE_SERVER_PASSWORD。</string>
+    <string name="server_version">%1$s %2$s</string>
     <string name="disconnect">断开连接</string>
     <string name="remove_server">移除服务器</string>
     <string name="remove_server_confirm">移除“%1$s”？已保存的会话不受影响。</string>
@@ -113,7 +114,7 @@
     <string name="connection">连接</string>
     <string name="version">版本</string>
     <string name="build_number">构建</string>
-    <string name="about_body">Inspire 是一个快速的 OpenCode 客户端。选择项目文件夹，打开会话，继续构建。\n\n本应用连接你自己的 OpenCode 服务器。服务器凭据仅保存在本机。</string>
+    <string name="about_body">Inspire 是一个快速的编程 Agent 客户端。选择项目文件夹，打开会话，继续构建。\n\n连接你自己的后端服务器。目前支持 OpenCode，后续可添加更多后端。服务器凭据仅保存在本机。</string>
     <string name="language">语言</string>
     <string name="language_system">跟随系统</string>
     <string name="language_en">English</string>
@@ -123,7 +124,7 @@
     <string name="error_generic">出了点问题：%1$s</string>
     <string name="error_unauthorized">认证失败，请检查用户名和密码。</string>
     <string name="error_network">无法连接服务器，请检查地址和网络。</string>
-    <string name="error_not_opencode">这看起来不是 OpenCode 服务器。</string>
+    <string name="error_not_backend">这看起来不是受支持的后端服务器。</string>
     <string name="error_invalid_url">请输入以 http:// 或 https:// 开头的地址</string>
     <string name="error_load_messages">加载消息失败：%1$s</string>
     <string name="error_load_sessions">加载会话失败：%1$s</string>

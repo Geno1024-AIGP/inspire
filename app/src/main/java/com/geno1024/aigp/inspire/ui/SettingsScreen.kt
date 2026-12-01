@@ -119,7 +119,11 @@ fun SettingsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostStat
                         )
                         serverInfo?.version?.let {
                             Text(
-                                stringResource(R.string.server_version, it),
+                                stringResource(
+                                    R.string.server_version,
+                                    server.backendInfo.displayName,
+                                    it,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

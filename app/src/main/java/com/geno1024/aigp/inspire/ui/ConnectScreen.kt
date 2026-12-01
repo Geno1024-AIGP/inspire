@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -37,6 +38,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -59,12 +61,14 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geno1024.aigp.inspire.R
+import com.geno1024.aigp.inspire.core.AgentBackends
 import com.geno1024.aigp.inspire.data.ServerProfile
 import com.geno1024.aigp.inspire.data.SettingsRepository
 
 private data class ServerDraft(
     val id: String? = null,
     val name: String = "",
+    val backend: String = AgentBackends.available.first().id,
     val url: String = "",
     val username: String = "",
     val password: String = "",
@@ -173,11 +177,18 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
             onDismiss = { draft = null },
             onConfirm = { updated ->
                 val profile = if (current.id == null) {
-                    SettingsRepository.newServer(updated.url, updated.username, updated.password, updated.name)
+                    SettingsRepository.newServer(
+                        url = updated.url,
+                        username = updated.username,
+                        password = updated.password,
+                        name = updated.name,
+                        backend = updated.backend,
+                    )
                 } else {
                     ServerProfile(
                         id = current.id,
                         url = updated.url.trim().trimEnd('/'),
+                        backend = updated.backend,
                         username = updated.username.takeIf { it.isNotBlank() },
                         password = updated.password.takeIf { it.isNotBlank() },
                         name = updated.name.trim(),
@@ -214,6 +225,7 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
 private fun ServerProfile.toDraft() = ServerDraft(
     id = id,
     name = name,
+    backend = backend,
     url = url,
     username = username.orEmpty(),
     password = password.orEmpty(),
@@ -244,7 +256,11 @@ private fun ServerCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(profile.displayName, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        profile.url,
+                        stringResource(
+                            R.string.server_backend_and_url,
+                            profile.backendInfo.displayName,
+                            profile.url,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -254,8 +270,13 @@ private fun ServerCard(
                         onClick = {},
                         label = {
                             Text(
-                                version?.let { stringResource(R.string.server_version, it) }
-                                    ?: stringResource(R.string.connect),
+                                version?.let {
+                                    stringResource(
+                                        R.string.server_version,
+                                        profile.backendInfo.displayName,
+                                        it,
+                                    )
+                                } ?: stringResource(R.string.connect),
                             )
                         },
                     )
@@ -313,6 +334,41 @@ private fun ServerCard(
 }
 
 @Composable
+private fun BackendPicker(selectedId: String, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val selected = AgentBackends.info(selectedId)
+    Box {
+        OutlinedButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start,
+            ) {
+                Text(
+                    stringResource(R.string.server_backend),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Text(selected.displayName, style = MaterialTheme.typography.bodyLarge)
+            }
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AgentBackends.available.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.displayName) },
+                    onClick = {
+                        onSelect(option.id)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ServerEditorDialog(
     draft: ServerDraft,
     editing: Boolean,
@@ -320,12 +376,14 @@ private fun ServerEditorDialog(
     onConfirm: (ServerDraft) -> Unit,
 ) {
     var name by remember { mutableStateOf(draft.name) }
+    var backendId by remember { mutableStateOf(draft.backend) }
     var url by remember { mutableStateOf(draft.url) }
     var username by remember { mutableStateOf(draft.username) }
     var password by remember { mutableStateOf(draft.password) }
     var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val invalidUrl = stringResource(R.string.error_invalid_url)
+    val backend = AgentBackends.info(backendId)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -339,11 +397,14 @@ private fun ServerEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                BackendPicker(selectedId = backendId, onSelect = { backendId = it })
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
                     label = { Text(stringResource(R.string.server_url)) },
-                    placeholder = { Text(stringResource(R.string.server_url_hint)) },
+                    placeholder = {
+                        Text(stringResource(R.string.server_url_hint, backend.defaultPort ?: 4096))
+                    },
                     singleLine = true,
                     isError = error != null,
                     keyboardOptions = KeyboardOptions(
@@ -356,7 +417,7 @@ private fun ServerEditorDialog(
                     value = username,
                     onValueChange = { username = it },
                     label = { Text(stringResource(R.string.server_username)) },
-                    placeholder = { Text(stringResource(R.string.server_username_hint)) },
+                    placeholder = { Text(backend.usernameHint.orEmpty()) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
@@ -398,7 +459,15 @@ private fun ServerEditorDialog(
                     error = invalidUrl
                     return@TextButton
                 }
-                onConfirm(draft.copy(name = name, url = normalized, username = username, password = password))
+                onConfirm(
+                    draft.copy(
+                        name = name,
+                        backend = backendId,
+                        url = normalized,
+                        username = username,
+                        password = password,
+                    ),
+                )
             }) {
                 Text(stringResource(if (editing) R.string.save else R.string.connect))
             }
