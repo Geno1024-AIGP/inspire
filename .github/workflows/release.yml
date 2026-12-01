@@ -91,10 +91,11 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_PATH" --clobber
+            gh release edit "$TAG" --prerelease
           else
             gh release create "$TAG" "$APK_PATH" \
               --repo "${{ github.repository }}" \
               --title "Inspire $VERSION_NAME" \
               --notes "Inspire $VERSION_NAME" \
-              --latest
+              --prerelease
           fi
