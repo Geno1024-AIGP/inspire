@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Inspire</string>
+
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="delete">删除</string>
+    <string name="rename">重命名</string>
+    <string name="retry">重试</string>
+    <string name="ok">确定</string>
+    <string name="close">关闭</string>
+    <string name="back">返回</string>
+    <string name="more">更多</string>
+    <string name="refresh">刷新</string>
+
+    <!-- Servers -->
+    <string name="servers_title">服务器</string>
+    <string name="servers_subtitle">连接 OpenCode 服务器</string>
+    <string name="add_server">添加服务器</string>
+    <string name="edit_server">编辑服务器</string>
+    <string name="server_name">名称（可选）</string>
+    <string name="server_url">服务器地址</string>
+    <string name="server_url_hint">http://192.168.1.10:4096</string>
+    <string name="server_username">用户名（可选）</string>
+    <string name="server_username_hint">opencode</string>
+    <string name="server_password">密码（可选）</string>
+    <string name="connect">连接</string>
+    <string name="connecting">连接中…</string>
+    <string name="connected">已连接</string>
+    <string name="connect_failed">连接失败</string>
+    <string name="auth_failed">用户名或密码错误</string>
+    <string name="empty_servers">还没有服务器。添加一台运行 OpenCode 服务器的机器地址。</string>
+    <string name="guide_title">在主机上启动 OpenCode</string>
+    <string name="guide_body">运行\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\n然后在这里填入 http://&lt;主机 IP&gt;:4096。如需密码，在主机上设置 OPENCODE_SERVER_PASSWORD。</string>
+    <string name="server_version">OpenCode %1$s</string>
+    <string name="disconnect">断开连接</string>
+    <string name="remove_server">移除服务器</string>
+    <string name="remove_server_confirm">移除“%1$s”？已保存的会话不受影响。</string>
+
+    <!-- Projects -->
+    <string name="workspace_root">工作区根目录</string>
+    <string name="workspace_hint">/home/you/projects</string>
+    <string name="projects">项目</string>
+    <string name="no_folders">这里没有文件夹</string>
+    <string name="open_current">打开当前文件夹</string>
+    <string name="up">上一级</string>
+    <string name="loading_folders">正在加载文件夹…</string>
+    <string name="choose_workspace">输入服务器上的文件夹路径，或从服务器主目录开始浏览。</string>
+    <string name="browse">浏览</string>
+    <string name="folders">文件夹</string>
+    <string name="go">前往</string>
+    <string name="set_workspace_root">设为工作区根目录</string>
+    <string name="last_project">上次的项目</string>
+    <string name="resume">继续</string>
+    <string name="open">打开</string>
+    <string name="open_project">打开项目</string>
+
+    <!-- Sessions -->
+    <string name="sessions">会话</string>
+    <string name="new_session">新建会话</string>
+    <string name="no_sessions">还没有会话。新建一个开始吧。</string>
+    <string name="untitled_session">未命名会话</string>
+    <string name="rename_session">重命名会话</string>
+    <string name="new_session_title">会话标题</string>
+    <string name="delete_session">删除会话</string>
+    <string name="delete_session_confirm">删除“%1$s”？此操作无法撤销。</string>
+    <string name="session_busy">运行中</string>
+    <string name="session_idle">空闲</string>
+    <string name="session_tokens">%1$s 令牌</string>
+    <string name="loading_sessions">正在加载会话…</string>
+
+    <!-- Chat -->
+    <string name="message_hint">给智能体发消息…</string>
+    <string name="send">发送</string>
+    <string name="stop">停止</string>
+    <string name="empty_chat">让智能体在这个项目里做点什么。</string>
+    <string name="reasoning">思考过程</string>
+    <string name="tool_call">工具调用</string>
+    <string name="tool_running">运行中</string>
+    <string name="tool_done">完成</string>
+    <string name="tool_error">失败</string>
+    <string name="show_details">详情</string>
+    <string name="hide_details">收起详情</string>
+    <string name="tool_input">输入</string>
+    <string name="tool_output">输出</string>
+    <string name="you">你</string>
+    <string name="permissions">需要授权</string>
+    <string name="permission_allow">允许一次</string>
+    <string name="permission_always">始终允许</string>
+    <string name="permission_reject">拒绝</string>
+    <string name="permission_ask">%1$s 想要使用 %2$s</string>
+    <string name="model">模型</string>
+    <string name="agent">智能体</string>
+    <string name="default_choice">默认</string>
+    <string name="no_agents">没有可用的智能体</string>
+    <string name="search_models">搜索模型</string>
+    <string name="no_models">没有匹配的模型</string>
+    <string name="context_used">上下文 %1$s / %2$s</string>
+    <string name="loading_messages">正在加载消息…</string>
+    <string name="load_earlier">加载更早的消息</string>
+    <string name="message_send_failed">发送失败：%1$s</string>
+    <string name="session_error">错误</string>
+    <string name="copy_message">复制</string>
+    <string name="copied">已复制</string>
+
+    <!-- Settings -->
+    <string name="settings">设置</string>
+    <string name="theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="about">关于</string>
+    <string name="connection">连接</string>
+    <string name="version">版本</string>
+    <string name="build_number">构建</string>
+    <string name="about_body">Inspire 是一个快速的 OpenCode 客户端。选择项目文件夹，打开会话，继续构建。\n\n本应用连接你自己的 OpenCode 服务器。服务器凭据仅保存在本机。</string>
+    <string name="language">语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_en">English</string>
+    <string name="language_zh">简体中文</string>
+
+    <!-- Errors -->
+    <string name="error_generic">出了点问题：%1$s</string>
+    <string name="error_unauthorized">认证失败，请检查用户名和密码。</string>
+    <string name="error_network">无法连接服务器，请检查地址和网络。</string>
+    <string name="error_not_opencode">这看起来不是 OpenCode 服务器。</string>
+    <string name="error_invalid_url">请输入以 http:// 或 https:// 开头的地址</string>
+    <string name="error_load_messages">加载消息失败：%1$s</string>
+    <string name="error_load_sessions">加载会话失败：%1$s</string>
+    <string name="error_load_folders">列出文件夹失败：%1$s</string>
+
+    <!-- Relative time -->
+    <string name="time_just_now">刚刚</string>
+    <string name="time_minutes_ago">%1$d 分钟前</string>
+    <string name="time_hours_ago">%1$d 小时前</string>
+    <string name="time_days_ago">%1$d 天前</string>
+</resources>

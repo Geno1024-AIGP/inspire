@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Inspire</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="retry">Retry</string>
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="refresh">Refresh</string>
+
+    <!-- Servers -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_subtitle">Connect to an OpenCode server</string>
+    <string name="add_server">Add server</string>
+    <string name="edit_server">Edit server</string>
+    <string name="server_name">Name (optional)</string>
+    <string name="server_url">Server address</string>
+    <string name="server_url_hint">http://192.168.1.10:4096</string>
+    <string name="server_username">Username (optional)</string>
+    <string name="server_username_hint">opencode</string>
+    <string name="server_password">Password (optional)</string>
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connected">Connected</string>
+    <string name="connect_failed">Connection failed</string>
+    <string name="auth_failed">Wrong username or password</string>
+    <string name="empty_servers">No servers yet. Add the address of a machine running an OpenCode server.</string>
+    <string name="guide_title">Start OpenCode on the host</string>
+    <string name="guide_body">Run\n\n    opencode serve --hostname 0.0.0.0 --port 4096\n\nthen enter http://&lt;host-ip&gt;:4096 here. Set OPENCODE_SERVER_PASSWORD on the host to require a password.</string>
+    <string name="server_version">OpenCode %1$s</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="remove_server">Remove server</string>
+    <string name="remove_server_confirm">Remove \"%1$s\"? Saved sessions are not affected.</string>
+
+    <!-- Projects -->
+    <string name="workspace_root">Workspace root</string>
+    <string name="workspace_hint">/home/you/projects</string>
+    <string name="projects">Projects</string>
+    <string name="no_folders">No folders here</string>
+    <string name="open_current">Open this folder</string>
+    <string name="up">Up</string>
+    <string name="loading_folders">Loading folders…</string>
+    <string name="choose_workspace">Type a folder path on the server, or browse from the server\'s home directory.</string>
+    <string name="browse">Browse</string>
+    <string name="folders">Folders</string>
+    <string name="go">Go</string>
+    <string name="set_workspace_root">Use as workspace root</string>
+    <string name="last_project">Last project</string>
+    <string name="resume">Resume</string>
+    <string name="open">Open</string>
+    <string name="open_project">Open project</string>
+
+    <!-- Sessions -->
+    <string name="sessions">Sessions</string>
+    <string name="new_session">New session</string>
+    <string name="no_sessions">No sessions yet. Start a new one.</string>
+    <string name="untitled_session">Untitled session</string>
+    <string name="rename_session">Rename session</string>
+    <string name="new_session_title">Session title</string>
+    <string name="delete_session">Delete session</string>
+    <string name="delete_session_confirm">Delete \"%1$s\"? This cannot be undone.</string>
+    <string name="session_busy">Running</string>
+    <string name="session_idle">Idle</string>
+    <string name="session_tokens">%1$s tokens</string>
+    <string name="loading_sessions">Loading sessions…</string>
+
+    <!-- Chat -->
+    <string name="message_hint">Message the agent…</string>
+    <string name="send">Send</string>
+    <string name="stop">Stop</string>
+    <string name="empty_chat">Ask the agent to build something in this project.</string>
+    <string name="reasoning">Reasoning</string>
+    <string name="tool_call">Tool call</string>
+    <string name="tool_running">running</string>
+    <string name="tool_done">done</string>
+    <string name="tool_error">failed</string>
+    <string name="show_details">Details</string>
+    <string name="hide_details">Hide details</string>
+    <string name="tool_input">Input</string>
+    <string name="tool_output">Output</string>
+    <string name="you">You</string>
+    <string name="permissions">Permission required</string>
+    <string name="permission_allow">Allow once</string>
+    <string name="permission_always">Always allow</string>
+    <string name="permission_reject">Reject</string>
+    <string name="permission_ask">%1$s wants to use %2$s</string>
+    <string name="model">Model</string>
+    <string name="agent">Agent</string>
+    <string name="default_choice">Default</string>
+    <string name="no_agents">No agents available</string>
+    <string name="search_models">Search models</string>
+    <string name="no_models">No models match</string>
+    <string name="context_used">%1$s / %2$s context</string>
+    <string name="loading_messages">Loading messages…</string>
+    <string name="load_earlier">Load earlier messages</string>
+    <string name="message_send_failed">Could not send: %1$s</string>
+    <string name="session_error">Error</string>
+    <string name="copy_message">Copy</string>
+    <string name="copied">Copied</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="about">About</string>
+    <string name="connection">Connection</string>
+    <string name="version">Version</string>
+    <string name="build_number">Build</string>
+    <string name="about_body">Inspire is a fast client for OpenCode. Pick a project folder, open a session, and keep building.\n\nThis app talks to your own OpenCode server. Server credentials are stored only on this device.</string>
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_en">English</string>
+    <string name="language_zh">简体中文</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong: %1$s</string>
+    <string name="error_unauthorized">Authentication failed. Check the username and password.</string>
+    <string name="error_network">Cannot reach the server. Check the address and network.</string>
+    <string name="error_not_opencode">This does not look like an OpenCode server.</string>
+    <string name="error_invalid_url">Enter an address starting with http:// or https://</string>
+    <string name="error_load_messages">Could not load messages: %1$s</string>
+    <string name="error_load_sessions">Could not load sessions: %1$s</string>
+    <string name="error_load_folders">Could not list folders: %1$s</string>
+
+    <!-- Relative time -->
+    <string name="time_just_now">just now</string>
+    <string name="time_minutes_ago">%1$d min ago</string>
+    <string name="time_hours_ago">%1$d h ago</string>
+    <string name="time_days_ago">%1$d d ago</string>
+</resources>
