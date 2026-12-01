@@ -1,0 +1,85 @@
+# Inspire
+
+An Android client for [OpenCode](https://opencode.ai): connect to your own
+OpenCode server, pick a project folder under a workspace root, and keep a
+coding conversation going from your phone.
+
+Phase 1 is Android. The data layer lives in a plain Kotlin/JVM module so a
+desktop client can reuse it later.
+
+## Modules
+
+| Module | Contents |
+|---|---|
+| `:core` | OpenCode 2.x HTTP/SSE client, wire models, transcript reducer. No Android dependencies. |
+| `:app` | Compose UI: servers, workspace browser, sessions, chat, permissions, settings. |
+
+`:core` is deliberately UI-free. `ChatState.applyEvent(...)` is a pure reducer,
+so streaming behaviour is unit-tested without a server.
+
+## Requirements
+
+- JDK 17+
+- Android SDK 36 (`compileSdk` / `targetSdk`)
+- Android 8.0+ (`minSdk` 26)
+
+## Build
+
+```bash
+./gradlew :app:assembleDebug -Ppack.bump=false
+./gradlew :core:test
+```
+
+Packaging builds normally report to the org build-count service and take
+`pack` from its response. Without `BUILD_COUNT_TOKEN` / `BUILD_COUNT_URL`
+(local `local.properties` or environment), pass `-Ppack.bump=false`; CI does
+not use that escape hatch.
+
+## Connect to a server
+
+On the machine that will run the agent:
+
+```bash
+opencode serve --hostname 0.0.0.0 --port 4096
+```
+
+To require a password, set `OPENCODE_SERVER_PASSWORD` on that host. In the app,
+add `http://<host-ip>:4096` and the same username/password. The app talks to
+`/api/info`, `/api/fs/list`, `/api/session`, `/api/session/{id}/message`,
+`/api/permission/request` and the `/api/event` SSE stream.
+
+The first screen after connecting is the workspace browser. Type a root path or
+walk down from the server's default directory, then tap the play button on a
+folder to open it as a project. The workspace root and last project/session are
+remembered per server.
+
+## Versioning and signing
+
+This repository follows the org rules in
+[`../RULES/VERSION.md`](../RULES/VERSION.md) and
+[`../RULES/KEYSTORE.md`](../RULES/KEYSTORE.md):
+
+- version name is `<major>.<minor>.<env>.<pack>.<sha8>`; `env` is the commit
+  count and the only segment that sorts;
+- release signing reads environment variables first, then the git-ignored
+  `local.properties` (`keystore.storeFile`, `keystore.storePassword`,
+  `keystore.keyPassword`, `keystore.keyAlias`);
+- keystore material, passwords and build-count tokens are never committed.
+
+CI reads the published version from the built APK metadata, not from a
+hand-written tag or workflow value.
+
+## Project layout
+
+```
+core/src/main/kotlin/com/geno1024/aigp/inspire/core/
+  HttpTransport.kt   OkHttp transport + Basic auth + SSE
+  OpenCodeClient.kt  v2 endpoints
+  Wire.kt            v2 DTOs and message/event flattening
+  Transcript.kt      ChatState + pure event reducer
+  Models.kt          UI-facing models
+app/src/main/java/com/geno1024/aigp/inspire/
+  MainActivity.kt
+  data/              DataStore settings and server profiles
+  ui/                Compose screens and MainViewModel
+```
