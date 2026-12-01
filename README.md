@@ -70,6 +70,12 @@ This repository follows the org rules in
   `keystore.keyPassword`, `keystore.keyAlias`);
 - keystore material, passwords and build-count tokens are never committed.
 
+Every push to `master` runs `.github/workflows/build.yml`: tests, a signed
+release build, then a GitHub **prerelease** tagged with the APK's five-part
+version. Pull requests only build an unsigned-for-release debug APK and never
+publish. The tag-triggered release workflow publishes to the same prerelease
+channel.
+
 CI reads the published version from the built APK metadata, not from a
 hand-written tag or workflow value.
 
