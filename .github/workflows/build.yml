@@ -1,0 +1,65 @@
+name: Build
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # `env` is `git rev-list --count HEAD`; a shallow clone would make the
+          # version look older than any locally built APK.
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Test core
+        run: ./gradlew :core:test --no-daemon
+
+      - name: Build debug APK
+        env:
+          BUILD_COUNT_TOKEN: ${{ secrets.BUILD_COUNT_TOKEN }}
+          BUILD_COUNT_URL: ${{ secrets.BUILD_COUNT_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "${BUILD_COUNT_TOKEN:-}" ] && [ -n "${BUILD_COUNT_URL:-}" ]; then
+            ./gradlew :app:assembleDebug --no-daemon
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::BUILD_COUNT_TOKEN/URL unavailable for this pull request; building without bumping pack."
+            ./gradlew :app:assembleDebug -Ppack.bump=false -Ppack.value=0 --no-daemon
+          else
+            echo "::error::BUILD_COUNT_TOKEN and BUILD_COUNT_URL must be available; packaging builds must be counted."
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: inspire-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
