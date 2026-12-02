@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -90,6 +91,16 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
     var agentDialog by remember { mutableStateOf(false) }
     var modelDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    // The transcript uses `reverseLayout`, so item 0 is the newest message and sits at
+    // the bottom of the viewport. Follow new output only while the user is already there;
+    // once they scroll up to read, streaming must not drag them back down.
+    var followNewest by remember { mutableStateOf(true) }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) followNewest = !listState.canScrollBackward
+        }
+    }
 
     val sessionId = session?.id
     val pendingPermission = permissions.firstOrNull { it.sessionId == sessionId }
@@ -99,11 +110,18 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
         lastMessage?.text?.length,
         lastMessage?.reasoning?.length,
         lastMessage?.parts?.size,
-        listState.isScrollInProgress,
+        followNewest,
     ) {
-        if (chat.messages.isNotEmpty() && !listState.isScrollInProgress) {
-            listState.animateScrollToItem(chat.messages.lastIndex)
+        if (followNewest && chat.messages.isNotEmpty() && !listState.isScrollInProgress) {
+            listState.animateScrollToItem(0)
         }
+    }
+
+    fun send() {
+        if (input.isBlank() || chat.busy) return
+        followNewest = true
+        viewModel.sendMessage(input)
+        input = ""
     }
 
     Scaffold(
@@ -185,37 +203,12 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
             Box(modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     state = listState,
+                    reverseLayout = true,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (earlier != null) {
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                TextButton(onClick = viewModel::loadEarlierMessages) {
-                                    Text(stringResource(R.string.load_earlier))
-                                }
-                            }
-                        }
-                    }
-
-                    if (chat.messages.isEmpty() && !loading) {
-                        item {
-                            Text(
-                                stringResource(R.string.empty_chat),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 48.dp, start = 16.dp, end = 16.dp),
-                            )
-                        }
-                    }
-
-                    items(chat.messages, key = { it.id }) { message ->
+                    items(chat.messages.asReversed(), key = { it.id }) { message ->
                         MessageItem(message)
                     }
 
@@ -229,6 +222,35 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
                                 )
+                            }
+                        }
+                    }
+
+                    if (chat.messages.isEmpty() && !loading) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillParentMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(R.string.empty_chat),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (earlier != null) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                TextButton(onClick = viewModel::loadEarlierMessages) {
+                                    Text(stringResource(R.string.load_earlier))
+                                }
                             }
                         }
                     }
@@ -257,12 +279,7 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                         placeholder = { Text(stringResource(R.string.message_hint)) },
                         maxLines = 6,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = {
-                            if (input.isNotBlank() && !chat.busy) {
-                                viewModel.sendMessage(input)
-                                input = ""
-                            }
-                        }),
+                        keyboardActions = KeyboardActions(onSend = { send() }),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -272,10 +289,7 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                         }
                     } else {
                         FilledIconButton(
-                            onClick = {
-                                viewModel.sendMessage(input)
-                                input = ""
-                            },
+                            onClick = { send() },
                             enabled = input.isNotBlank(),
                         ) {
                             Icon(
