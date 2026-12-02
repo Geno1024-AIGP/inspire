@@ -45,6 +45,9 @@ class SettingsRepository(private val context: Context) {
         val SELECTIONS = stringPreferencesKey("selections")
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
+        val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
+        val UPDATE_SOURCE = stringPreferencesKey("update_source")
+        val DISMISSED_VERSION = stringPreferencesKey("dismissed_version")
     }
 
     private val json = Json {
@@ -67,6 +70,11 @@ class SettingsRepository(private val context: Context) {
 
     val theme: Flow<String> = context.dataStore.data.map { it[Keys.THEME] ?: "system" }
     val language: Flow<String> = context.dataStore.data.map { it[Keys.LANGUAGE] ?: "system" }
+
+    /** Canary while every build is a prerelease; stable once plain releases exist. */
+    val updateChannel: Flow<String> = context.dataStore.data.map { it[Keys.UPDATE_CHANNEL] ?: "canary" }
+    val updateSource: Flow<String> = context.dataStore.data.map { it[Keys.UPDATE_SOURCE] ?: "github" }
+    val dismissedVersion: Flow<String?> = context.dataStore.data.map { it[Keys.DISMISSED_VERSION] }
 
     suspend fun currentServers(): List<ServerProfile> = servers.first()
 
@@ -106,6 +114,21 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLanguage(language: String) {
         context.dataStore.edit { it[Keys.LANGUAGE] = language }
+    }
+
+    suspend fun setUpdateChannel(channel: String) {
+        context.dataStore.edit { it[Keys.UPDATE_CHANNEL] = channel }
+    }
+
+    suspend fun setUpdateSource(source: String) {
+        context.dataStore.edit { it[Keys.UPDATE_SOURCE] = source }
+    }
+
+    suspend fun setDismissedVersion(version: String?) {
+        context.dataStore.edit { prefs ->
+            if (version.isNullOrBlank()) prefs.remove(Keys.DISMISSED_VERSION)
+            else prefs[Keys.DISMISSED_VERSION] = version
+        }
     }
 
     private suspend fun updateSelections(transform: (Selections) -> Selections) {

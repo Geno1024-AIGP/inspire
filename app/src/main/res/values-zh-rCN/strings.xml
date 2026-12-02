@@ -120,6 +120,49 @@
     <string name="language_en">English</string>
     <string name="language_zh">简体中文</string>
 
+    <!-- Updates -->
+    <string name="update_title">更新</string>
+    <string name="update_channel">更新通道</string>
+    <string name="update_channel_canary">Canary（每次构建）</string>
+    <string name="update_channel_stable">正式版（仅 Release）</string>
+    <string name="update_source">下载来源</string>
+    <string name="update_source_github">GitHub</string>
+    <string name="update_source_mirror_ghproxy">mirror.ghproxy.com</string>
+    <string name="update_source_gh_proxy">gh-proxy.com</string>
+    <string name="update_source_ghfast">ghfast.top</string>
+    <string name="update_check">检查</string>
+    <string name="update_checking">检查中…</string>
+    <string name="update_up_to_date">已是最新版本。</string>
+    <string name="update_no_releases">该通道暂时没有已发布的版本。</string>
+    <string name="update_found">发现新构建：%1$s</string>
+    <string name="update_available">%1$s 可以安装。</string>
+    <string name="update_download">下载</string>
+    <string name="update_downloading">下载中… %1$s</string>
+    <string name="update_downloaded">已下载 %1$s。</string>
+    <string name="update_download_failed">下载失败：%1$s</string>
+    <string name="update_install">安装</string>
+    <string name="update_not_now">暂不</string>
+    <string name="update_dismissed">已忽略该版本，仍可再次检查。</string>
+    <string name="update_error_title">更新</string>
+    <string name="update_check_failed">无法获取版本列表：%1$s</string>
+    <string name="update_version_unknown">无法识别已安装的版本号（%1$s），因此无法比较更新。</string>
+    <string name="update_remote_version_unknown">版本列表中没有任何可识别的版本号。</string>
+    <string name="update_unknown_reason">未知原因</string>
+    <string name="update_unknown_version">未知</string>
+    <string name="update_install_permission_needed">请先允许 Inspire 安装应用。</string>
+    <string name="update_install_started">已打开安装器，请确认安装。</string>
+    <string name="update_install_not_started">无法启动安装：%1$s</string>
+    <string name="update_install_no_activity">当前没有可用于启动安装器的界面。</string>
+    <string name="update_install_success">更新已安装。</string>
+    <string name="update_install_canceled">安装已取消。</string>
+    <string name="update_install_conflict">已安装的应用与该构建冲突。</string>
+    <string name="update_install_invalid">下载的 APK 无效。</string>
+    <string name="update_install_incompatible">该构建与设备不兼容。</string>
+    <string name="update_install_no_space">存储空间不足，无法安装。</string>
+    <string name="update_install_timeout">安装超时。</string>
+    <string name="update_install_blocked">安装被阻止。</string>
+    <string name="update_install_failed">安装失败（%1$d）。</string>
+
     <!-- Errors -->
     <string name="error_generic">出了点问题：%1$s</string>
     <string name="error_unauthorized">认证失败，请检查用户名和密码。</string>

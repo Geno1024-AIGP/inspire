@@ -12,8 +12,8 @@ desktop client can reuse it later.
 
 | Module | Contents |
 |---|---|
-| `:core` | Backend interface, OpenCode 2.x HTTP/SSE adapter, wire models, transcript reducer. No Android dependencies. |
-| `:app` | Compose UI: servers, workspace browser, sessions, chat, permissions, settings. |
+| `:core` | Backend interface, OpenCode 2.x HTTP/SSE adapter, wire models, transcript reducer, release/version logic. No Android dependencies. |
+| `:app` | Compose UI: servers, workspace browser, sessions, chat, permissions, settings, in-app updates. |
 
 `:core` is deliberately UI-free. `ChatState.applyEvent(...)` is a pure reducer,
 so streaming behaviour is unit-tested without a server. Screens talk to
@@ -81,11 +81,34 @@ This repository follows the org rules in
 Every push to `master` runs `.github/workflows/build.yml`: tests, a signed
 release build, then a GitHub **prerelease** tagged with the APK's five-part
 version. Pull requests only build an unsigned-for-release debug APK and never
-publish. The tag-triggered release workflow publishes to the same prerelease
-channel.
+publish. After publishing, older prereleases and their tags are deleted, so only
+the newest canary remains on GitHub. Stable releases are untouched.
+
+The tag-triggered `.github/workflows/release.yml` publishes a stable, non-prerelease
+build; promoting an existing canary tag flips it to stable instead of creating a
+second release.
 
 CI reads the published version from the built APK metadata, not from a
 hand-written tag or workflow value.
+
+## In-app updates
+
+Settings → Updates checks GitHub Releases. The channel decides what counts:
+
+- **Canary** follows prereleases, which is every push to `master`;
+- **Stable** follows plain releases only, and stays quiet while none exist.
+
+Release metadata is always read from `api.github.com`; the download-source picker
+only changes the host the APK file is fetched from. The checks compare the
+`env` segment of the five-part version, so base bumps and local `pack` rebuilds
+do not invert the order. A build is offered once; `Not now` records it as seen
+but leaves it installable from the same card.
+
+A check is throttled to once every 30 minutes per visit and is single-flight. The
+APK streams into `cacheDir/update/` through a `.part` file and is renamed only
+when complete. Install goes through a `PackageInstaller` session (with a
+`FileProvider` fallback), and the result — success, cancel, conflict, no space,
+blocked, or failure — is reported back in the section.
 
 ## Project layout
 
@@ -97,8 +120,10 @@ core/src/main/kotlin/com/geno1024/aigp/inspire/core/
   Wire.kt            v2 DTOs and message/event flattening
   Transcript.kt      ChatState + pure event reducer
   Models.kt          UI-facing models
+  update/Updater.kt  release feed, version parsing, channel selection, download
 app/src/main/java/com/geno1024/aigp/inspire/
   MainActivity.kt
   data/              DataStore settings and server profiles
   ui/                Compose screens and MainViewModel
+  update/            update view model, APK download/install and result receiver
 ```

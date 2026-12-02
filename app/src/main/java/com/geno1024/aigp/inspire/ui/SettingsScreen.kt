@@ -35,11 +35,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.geno1024.aigp.inspire.BuildConfig
 import com.geno1024.aigp.inspire.R
+import com.geno1024.aigp.inspire.update.UpdateViewModel
 
 @Composable
-fun SettingsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
+fun SettingsScreen(
+    viewModel: MainViewModel,
+    snackbarHostState: SnackbarHostState,
+    updateViewModel: UpdateViewModel = viewModel(),
+) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val activeServer by viewModel.activeServer.collectAsStateWithLifecycle()
@@ -133,6 +139,12 @@ fun SettingsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostStat
                             Text(stringResource(R.string.disconnect))
                         }
                     }
+                }
+            }
+
+            item {
+                SettingsSection(stringResource(R.string.update_title)) {
+                    UpdateSectionContent(updateViewModel)
                 }
             }
 

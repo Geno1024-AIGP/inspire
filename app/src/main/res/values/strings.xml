@@ -120,6 +120,49 @@
     <string name="language_en">English</string>
     <string name="language_zh">简体中文</string>
 
+    <!-- Updates -->
+    <string name="update_title">Updates</string>
+    <string name="update_channel">Update channel</string>
+    <string name="update_channel_canary">Canary (every build)</string>
+    <string name="update_channel_stable">Stable (releases only)</string>
+    <string name="update_source">Download from</string>
+    <string name="update_source_github">GitHub</string>
+    <string name="update_source_mirror_ghproxy">mirror.ghproxy.com</string>
+    <string name="update_source_gh_proxy">gh-proxy.com</string>
+    <string name="update_source_ghfast">ghfast.top</string>
+    <string name="update_check">Check</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">Up to date.</string>
+    <string name="update_no_releases">No releases on this channel yet.</string>
+    <string name="update_found">New build available: %1$s</string>
+    <string name="update_available">%1$s is ready to install.</string>
+    <string name="update_download">Download</string>
+    <string name="update_downloading">Downloading… %1$s</string>
+    <string name="update_downloaded">Downloaded %1$s.</string>
+    <string name="update_download_failed">Download failed: %1$s</string>
+    <string name="update_install">Install</string>
+    <string name="update_not_now">Not now</string>
+    <string name="update_dismissed">Update dismissed. You can still check again.</string>
+    <string name="update_error_title">Update</string>
+    <string name="update_check_failed">Could not fetch the release list: %1$s</string>
+    <string name="update_version_unknown">Cannot read the installed version (%1$s), so an update cannot be compared.</string>
+    <string name="update_remote_version_unknown">The release feed has no recognizable version number.</string>
+    <string name="update_unknown_reason">unknown reason</string>
+    <string name="update_unknown_version">unknown</string>
+    <string name="update_install_permission_needed">Allow Inspire to install apps first.</string>
+    <string name="update_install_started">Installer opened. Confirm to install.</string>
+    <string name="update_install_not_started">Could not start the install: %1$s</string>
+    <string name="update_install_no_activity">No screen is available to start the installer.</string>
+    <string name="update_install_success">Update installed.</string>
+    <string name="update_install_canceled">Install canceled.</string>
+    <string name="update_install_conflict">The installed app conflicts with this build.</string>
+    <string name="update_install_invalid">The downloaded APK is not valid.</string>
+    <string name="update_install_incompatible">This build is not compatible with the device.</string>
+    <string name="update_install_no_space">Not enough storage to install.</string>
+    <string name="update_install_timeout">The install timed out.</string>
+    <string name="update_install_blocked">The install was blocked.</string>
+    <string name="update_install_failed">Install failed (%1$d).</string>
+
     <!-- Errors -->
     <string name="error_generic">Something went wrong: %1$s</string>
     <string name="error_unauthorized">Authentication failed. Check the username and password.</string>

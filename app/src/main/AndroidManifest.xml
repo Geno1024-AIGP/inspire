@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"
@@ -20,6 +21,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            How an install is reported. The status is what a package installer
+            session answers with; a pending user action is turned into the
+            confirmation the platform expects us to show.
+        -->
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.geno1024.aigp.inspire.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+            Hands a downloaded build to a system installer if a package installer
+            session cannot be started. A file:// Uri cannot be shared with another
+            app on any supported release, so the installer gets a content:// grant
+            scoped to the app's own cache.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>
