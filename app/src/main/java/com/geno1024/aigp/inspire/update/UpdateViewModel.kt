@@ -71,7 +71,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             state.update {
                 it.copy(
                     channel = UpdateChannel.from(savedChannel),
-                    source = Updater.source(savedSource),
+                    source = Updater.resolve(savedSource),
                 )
             }
             check()
@@ -195,15 +195,16 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setSource(source: UpdateSource) {
-        if (state.value.source.id == source.id) return
+        if (state.value.source.id == source.id && state.value.source.prefix == source.prefix) return
         state.update { it.copy(source = source) }
-        viewModelScope.launch { settings.setUpdateSource(source.id) }
+        viewModelScope.launch { settings.setUpdateSource(Updater.selection(source)) }
     }
 
     fun download() {
         if (state.value.downloading || state.value.checking) return
         val release = state.value.available ?: return
-        val target = File(File(app.cacheDir, "update"), release.apkName)
+        val directory = File(app.cacheDir, "update")
+        val target = File(directory, release.apkName)
         val source = state.value.source
         state.update {
             it.copy(
@@ -218,20 +219,16 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    Updater.download(
-                        source.downloadUrl(Updater.OWNER, Updater.REPO, release),
-                        target,
-                    ) { done, total ->
+                    // The release is rolling; a leftover APK would only take space
+                    // and could be offered after a failed replacement.
+                    directory.mkdirs()
+                    directory.listFiles()?.forEach { it.delete() }
+                    Updater.download(release, target, source) { done, total ->
                         // The header length is unknown until the first bytes land;
                         // the feed's size is the better number while that is true.
                         val size = if (total > 0) total else release.apkSize
                         state.update { it.copy(downloadedBytes = done, totalBytes = size) }
                     }
-                }
-                // The feed's asset size is the only end-to-end length check we have.
-                if (release.apkSize > 0 && target.length() != release.apkSize) {
-                    target.delete()
-                    error("size mismatch: expected ${release.apkSize} bytes, got ${target.length()}")
                 }
                 state.update {
                     it.copy(

@@ -127,9 +127,14 @@
     <string name="update_channel_stable">Stable (releases only)</string>
     <string name="update_source">Download from</string>
     <string name="update_source_github">GitHub</string>
-    <string name="update_source_mirror_ghproxy">mirror.ghproxy.com</string>
+    <string name="update_source_ghproxy">ghproxy.net</string>
     <string name="update_source_gh_proxy">gh-proxy.com</string>
     <string name="update_source_ghfast">ghfast.top</string>
+    <string name="update_source_custom">Custom…</string>
+    <string name="update_source_custom_title">Custom mirror</string>
+    <string name="update_source_custom_label">Prefix</string>
+    <string name="update_source_custom_note">Release metadata still comes from GitHub; this prefix only carries the APK download.</string>
+    <string name="update_source_custom_use">Use</string>
     <string name="update_check">Check</string>
     <string name="update_checking">Checking…</string>
     <string name="update_up_to_date">Up to date.</string>

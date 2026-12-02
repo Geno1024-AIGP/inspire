@@ -73,7 +73,9 @@ class SettingsRepository(private val context: Context) {
 
     /** Canary while every build is a prerelease; stable once plain releases exist. */
     val updateChannel: Flow<String> = context.dataStore.data.map { it[Keys.UPDATE_CHANNEL] ?: "canary" }
-    val updateSource: Flow<String> = context.dataStore.data.map { it[Keys.UPDATE_SOURCE] ?: "github" }
+
+    /** A prefix proxy, e.g. `https://ghfast.top`; empty means direct GitHub. */
+    val updateSource: Flow<String> = context.dataStore.data.map { it[Keys.UPDATE_SOURCE] ?: "" }
     val dismissedVersion: Flow<String?> = context.dataStore.data.map { it[Keys.DISMISSED_VERSION] }
 
     suspend fun currentServers(): List<ServerProfile> = servers.first()

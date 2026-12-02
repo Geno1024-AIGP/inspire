@@ -127,9 +127,14 @@
     <string name="update_channel_stable">正式版（仅 Release）</string>
     <string name="update_source">下载来源</string>
     <string name="update_source_github">GitHub</string>
-    <string name="update_source_mirror_ghproxy">mirror.ghproxy.com</string>
+    <string name="update_source_ghproxy">ghproxy.net</string>
     <string name="update_source_gh_proxy">gh-proxy.com</string>
     <string name="update_source_ghfast">ghfast.top</string>
+    <string name="update_source_custom">自定义…</string>
+    <string name="update_source_custom_title">自定义镜像</string>
+    <string name="update_source_custom_label">前缀</string>
+    <string name="update_source_custom_note">版本元数据仍从 GitHub 读取，该前缀只用于下载 APK。</string>
+    <string name="update_source_custom_use">使用</string>
     <string name="update_check">检查</string>
     <string name="update_checking">检查中…</string>
     <string name="update_up_to_date">已是最新版本。</string>

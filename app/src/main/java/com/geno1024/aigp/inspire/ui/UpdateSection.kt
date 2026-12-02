@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +53,7 @@ import com.geno1024.aigp.inspire.update.UpdateViewModel
 fun UpdateSectionContent(viewModel: UpdateViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var customSourceOpen by remember { mutableStateOf(false) }
 
     // Entering settings is a fresh look; the view model throttles the actual call.
     LaunchedEffect(Unit) { viewModel.recheckIfStale() }
@@ -84,6 +86,7 @@ fun UpdateSectionContent(viewModel: UpdateViewModel) {
             source = state.source,
             enabled = !state.downloading,
             onSelect = viewModel::setSource,
+            onCustom = { customSourceOpen = true },
         )
 
         Row(
@@ -129,6 +132,17 @@ fun UpdateSectionContent(viewModel: UpdateViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (customSourceOpen) {
+        CustomSourceDialog(
+            initial = state.source.prefix.takeIf { state.source.id == Updater.CUSTOM_ID }.orEmpty(),
+            onDismiss = { customSourceOpen = false },
+            onConfirm = { prefix ->
+                viewModel.setSource(Updater.resolve(prefix))
+                customSourceOpen = false
+            },
+        )
     }
 
     state.error?.let { message ->
@@ -226,6 +240,7 @@ private fun SourcePicker(
     source: UpdateSource,
     enabled: Boolean,
     onSelect: (UpdateSource) -> Unit,
+    onCustom: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -234,27 +249,77 @@ private fun SourcePicker(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(source.labelRes()))
+            SourceLabel(source)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             Updater.SOURCES.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
+                    text = { SourceLabel(option) },
                     onClick = {
                         onSelect(option)
                         expanded = false
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.update_source_custom)) },
+                onClick = {
+                    expanded = false
+                    onCustom()
+                },
+            )
         }
     }
 }
 
-private fun UpdateSource.labelRes(): Int = when (id) {
-    "mirror-ghproxy" -> R.string.update_source_mirror_ghproxy
-    "gh-proxy" -> R.string.update_source_gh_proxy
-    "ghfast" -> R.string.update_source_ghfast
-    else -> R.string.update_source_github
+@Composable
+private fun SourceLabel(source: UpdateSource) {
+    Text(
+        when (source.id) {
+            "github" -> stringResource(R.string.update_source_github)
+            "ghfast" -> stringResource(R.string.update_source_ghfast)
+            "gh-proxy" -> stringResource(R.string.update_source_gh_proxy)
+            "ghproxy" -> stringResource(R.string.update_source_ghproxy)
+            else -> source.label
+        },
+    )
+}
+
+@Composable
+private fun CustomSourceDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var prefix by remember(initial) { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.update_source_custom_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = prefix,
+                    onValueChange = { prefix = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.update_source_custom_label)) },
+                    placeholder = { Text("https://ghfast.top") },
+                )
+                Text(
+                    stringResource(R.string.update_source_custom_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(prefix) }, enabled = prefix.isNotBlank()) {
+                Text(stringResource(R.string.update_source_custom_use))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 /** A whole percent, or a dash while the size is still unknown. */

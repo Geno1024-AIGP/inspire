@@ -99,16 +99,20 @@ Settings → Updates checks GitHub Releases. The channel decides what counts:
 - **Stable** follows plain releases only, and stays quiet while none exist.
 
 Release metadata is always read from `api.github.com`; the download-source picker
-only changes the host the APK file is fetched from. The checks compare the
-`env` segment of the five-part version, so base bumps and local `pack` rebuilds
-do not invert the order. A build is offered once; `Not now` records it as seen
-but leaves it installable from the same card.
+only changes the host the APK file is fetched from. The chosen source is tried
+first and then the presets (`ghfast.top`, `gh-proxy.com`, `ghproxy.net`), so one
+dead mirror does not block an update. A custom prefix can be entered and is
+remembered. The checks compare the `env` segment of the five-part version, so
+base bumps and local `pack` rebuilds do not invert the order. A build is offered
+once; `Not now` records it as seen but leaves it installable from the same card.
 
 A check is throttled to once every 30 minutes per visit and is single-flight. The
-APK streams into `cacheDir/update/` through a `.part` file and is renamed only
-when complete. Install goes through a `PackageInstaller` session (with a
-`FileProvider` fallback), and the result — success, cancel, conflict, no space,
-blocked, or failure — is reported back in the section.
+APK streams into `cacheDir/update/` through a `.part` file; it is promoted only
+after the feed's size and the ZIP header match, and is renamed into place
+atomically. The asset name is allow-listed before it becomes a file name. Install
+goes through a `PackageInstaller` session (with a `FileProvider` fallback), and
+the result — success, cancel, conflict, no space, blocked, or failure — is
+reported back in the section.
 
 ## Project layout
 

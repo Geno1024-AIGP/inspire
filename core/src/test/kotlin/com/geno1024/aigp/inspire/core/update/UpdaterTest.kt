@@ -1,9 +1,14 @@
 package com.geno1024.aigp.inspire.core.update
 
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class UpdaterTest {
@@ -128,9 +133,10 @@ class UpdaterTest {
     }
 
     @Test
-    fun `source falls back to github`() {
+    fun `source falls back to github and accepts a typed host`() {
         assertEquals("github", Updater.source(null).id)
-        assertEquals("github", Updater.source("made-up").id)
+        assertEquals(Updater.CUSTOM_ID, Updater.source("made-up-host").id)
+        assertEquals("https://made-up-host", Updater.source("made-up-host").prefix)
         val url = Updater.source("gh-proxy")
             .downloadUrl(Updater.OWNER, Updater.REPO, release("0.1.16.9.5acdbecf"))
         assertEquals(
@@ -138,5 +144,110 @@ class UpdaterTest {
                 "releases/download/0.1.16.9.5acdbecf/inspire.apk",
             url,
         )
+    }
+
+    @Test
+    fun `resolve accepts presets, legacy ids and typed prefixes`() {
+        assertEquals("", Updater.resolve(null).prefix)
+        assertEquals("", Updater.resolve("github").prefix)
+        assertEquals("https://ghproxy.net", Updater.resolve("mirror-ghproxy").prefix)
+        assertEquals("https://ghfast.top", Updater.resolve("https://ghfast.top/").prefix)
+        assertEquals("ghfast", Updater.resolve("ghfast.top").id)
+
+        val custom = Updater.resolve("example.com/proxy/")
+        assertEquals(Updater.CUSTOM_ID, custom.id)
+        assertEquals("https://example.com/proxy", custom.prefix)
+        assertEquals(custom, Updater.resolve(custom.prefix))
+    }
+
+    @Test
+    fun `candidates put the chosen source first and never repeat`() {
+        val custom = Updater.resolve("https://example.com")
+        val all = Updater.candidates(custom)
+        assertEquals(custom, all.first())
+        assertEquals(all.size, all.distinctBy { it.prefix }.size)
+        assertEquals(Updater.SOURCES.size + 1, all.size)
+
+        val preset = Updater.source("ghfast")
+        assertEquals(preset, Updater.candidates(preset).first())
+        assertEquals(Updater.SOURCES.size, Updater.candidates(preset).size)
+    }
+
+    @Test
+    fun `asset names are allow-listed`() {
+        assertEquals(
+            "inspire-0.1.18.31.c48851e4.apk",
+            Updater.safeApkName("inspire-0.1.18.31.c48851e4.apk"),
+        )
+        assertEquals("inspire-update.apk", Updater.safeApkName("../../evil.apk"))
+        assertEquals("inspire-update.apk", Updater.safeApkName("bad name.apk"))
+        assertEquals("inspire-update.apk", Updater.safeApkName("payload.exe"))
+        assertEquals("inspire-update.apk", Updater.safeApkName("x".repeat(130) + ".apk"))
+        assertEquals("inspire-update.apk", Updater.safeApkName(null))
+    }
+
+    @Test
+    fun `version falls back from title to tag to asset name`() {
+        assertEquals(
+            "0.1.20.5.deadbeef",
+            Updater.versionOf(
+                "Inspire nightly",
+                "canary",
+                "inspire-0.1.20.5.deadbeef.apk",
+            ).toString(),
+        )
+        assertEquals(
+            "0.2.21.6.cafebabe",
+            Updater.versionOf(null, "v0.2.21.6.cafebabe", "app.apk").toString(),
+        )
+        assertNull(Updater.versionOf("junk", "canary", "app.apk"))
+    }
+
+    @Test
+    fun `atomic write promotes only a complete zip`() {
+        val dir = Files.createTempDirectory("inspire-updater").toFile()
+        try {
+            val payload = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 1, 2, 3)
+            val target = File(dir, "good.apk")
+            Updater.writeAtomically(
+                ByteArrayInputStream(payload),
+                target,
+                payload.size.toLong(),
+                payload.size.toLong(),
+            ) { _, _ -> }
+            assertTrue(target.exists())
+            assertFalse(File(dir, "good.apk.part").exists())
+
+            val shortTarget = File(dir, "short.apk")
+            try {
+                Updater.writeAtomically(
+                    ByteArrayInputStream(payload),
+                    shortTarget,
+                    payload.size + 1L,
+                    0L,
+                ) { _, _ -> }
+                fail("a short payload must not be promoted")
+            } catch (_: IOException) {
+                // expected
+            }
+            assertFalse(shortTarget.exists())
+            assertFalse(File(dir, "short.apk.part").exists())
+
+            val notZipTarget = File(dir, "text.apk")
+            try {
+                Updater.writeAtomically(
+                    ByteArrayInputStream("not a zip".toByteArray()),
+                    notZipTarget,
+                    -1L,
+                    0L,
+                ) { _, _ -> }
+                fail("a non-zip payload must not be promoted")
+            } catch (_: IOException) {
+                // expected
+            }
+            assertFalse(notZipTarget.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }
