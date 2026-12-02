@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
@@ -95,6 +96,12 @@ fun ProjectsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostStat
                     }
                     IconButton(onClick = viewModel::refreshProjects) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                    }
+                    IconButton(onClick = viewModel::disconnect) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = stringResource(R.string.disconnect),
+                        )
                     }
                     IconButton(onClick = viewModel::openSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
