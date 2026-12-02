@@ -40,6 +40,8 @@
 
     <!-- Workspace and projects -->
     <string name="workspace">Workspace</string>
+    <string name="choose_workspace">Choose workspace</string>
+    <string name="change_workspace">Change workspace</string>
     <string name="choose_workspace_folder">Pick the folder that holds your projects. Browse into subfolders first if needed.</string>
     <string name="use_this_folder">Use this folder</string>
     <string name="change_folder">Change folder</string>
@@ -72,6 +74,7 @@
     <string name="send">Send</string>
     <string name="stop">Stop</string>
     <string name="empty_chat">Ask the agent to build something in this project.</string>
+    <string name="empty_chat_no_workspace">Pick a workspace to see its projects and start chatting.</string>
     <string name="reasoning">Reasoning</string>
     <string name="tool_call">Tool call</string>
     <string name="tool_running">running</string>

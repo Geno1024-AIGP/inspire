@@ -1,7 +1,16 @@
 package com.geno1024.aigp.inspire.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.geno1024.aigp.inspire.R
 import com.geno1024.aigp.inspire.core.ModelInfo
 import java.util.Locale
@@ -34,4 +43,22 @@ fun formatTokens(value: Long): String = when {
 fun ModelInfo.label(): String {
     val display = name?.takeIf { it.isNotBlank() } ?: id
     return if (providerId.isNotBlank()) "$display · $providerId" else display
+}
+
+/** Shared loading row used by the workspace list and the project drawer. */
+@Composable
+internal fun LoadingRow(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(
+            modifier = Modifier
+                .padding(end = 12.dp)
+                .size(18.dp),
+            strokeWidth = 2.dp,
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

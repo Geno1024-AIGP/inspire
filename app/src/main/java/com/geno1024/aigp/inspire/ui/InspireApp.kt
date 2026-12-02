@@ -20,21 +20,19 @@ fun InspireApp(viewModel: MainViewModel) {
         viewModel.dismissMessage()
     }
 
-    BackHandler(enabled = screen != Screen.Servers) {
+    BackHandler(enabled = screen != Screen.Chat) {
         when (screen) {
             Screen.Settings -> viewModel.closeSettings()
-            Screen.Chat -> viewModel.backToProjects()
             Screen.Sessions -> viewModel.closeSessions()
-            Screen.Projects -> viewModel.openWorkspaces()
             Screen.Workspaces -> viewModel.closeWorkspaces()
-            Screen.Servers -> Unit
+            Screen.Servers -> viewModel.closeWorkspacePicker()
+            Screen.Chat -> Unit
         }
     }
 
     when (screen) {
         Screen.Servers -> ConnectScreen(viewModel, snackbarHostState)
         Screen.Workspaces -> WorkspacesScreen(viewModel, snackbarHostState)
-        Screen.Projects -> ProjectsScreen(viewModel, snackbarHostState)
         Screen.Sessions -> SessionsScreen(viewModel, snackbarHostState)
         Screen.Chat -> ChatScreen(viewModel, snackbarHostState)
         Screen.Settings -> SettingsScreen(viewModel, snackbarHostState)

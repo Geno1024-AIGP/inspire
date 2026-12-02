@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
@@ -88,6 +89,14 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = viewModel::closeWorkspacePicker) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
                 title = {
                     Column {
                         Text(stringResource(R.string.servers_title))
@@ -159,7 +168,10 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
                     connected = isActive && connection == ConnectionState.Connected,
                     connecting = isActive && connection == ConnectionState.Connecting,
                     version = if (isActive && connection == ConnectionState.Connected) serverInfo?.version else null,
-                    onConnect = { viewModel.connect(profile, persistNew = false) },
+                    onConnect = {
+                        viewModel.connect(profile, persistNew = false, afterConnect = Screen.Workspaces)
+                    },
+                    onOpenFolders = { viewModel.openWorkspaces() },
                     onDisconnect = { viewModel.disconnect() },
                     onEdit = { draft = profile.toDraft() },
                     menuOpen = menuOpen,
@@ -201,10 +213,15 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
                 if (current.id == null) {
                     connecting = true
                     connectError = null
-                    viewModel.connect(profile, persistNew = true) { ok, err ->
-                        connecting = false
-                        if (ok) draft = null else connectError = err
-                    }
+                    viewModel.connect(
+                        profile,
+                        persistNew = true,
+                        afterConnect = Screen.Workspaces,
+                        onComplete = { ok, err ->
+                            connecting = false
+                            if (ok) draft = null else connectError = err
+                        },
+                    )
                 } else {
                     viewModel.saveServer(profile)
                     draft = null
@@ -248,6 +265,7 @@ private fun ServerCard(
     connecting: Boolean,
     version: String?,
     onConnect: () -> Unit,
+    onOpenFolders: () -> Unit,
     onDisconnect: () -> Unit,
     onEdit: () -> Unit,
     menuOpen: Boolean,
@@ -329,6 +347,10 @@ private fun ServerCard(
                 }
                 Spacer(Modifier.weight(1f))
                 if (connected) {
+                    OutlinedButton(onClick = onOpenFolders) {
+                        Text(stringResource(R.string.change_folder))
+                    }
+                    Spacer(Modifier.width(8.dp))
                     FilledTonalButton(onClick = onDisconnect) {
                         Text(stringResource(R.string.disconnect))
                     }

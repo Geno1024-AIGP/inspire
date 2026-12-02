@@ -40,6 +40,8 @@
 
     <!-- Workspace and projects -->
     <string name="workspace">工作区</string>
+    <string name="choose_workspace">选择工作区</string>
+    <string name="change_workspace">切换工作区</string>
     <string name="choose_workspace_folder">选择包含多个项目的文件夹。需要的话可以先进入子目录。</string>
     <string name="use_this_folder">使用此文件夹</string>
     <string name="change_folder">更改文件夹</string>
@@ -72,6 +74,7 @@
     <string name="send">发送</string>
     <string name="stop">停止</string>
     <string name="empty_chat">让智能体在这个项目里做点什么。</string>
+    <string name="empty_chat_no_workspace">选择工作区后即可查看项目并开始对话。</string>
     <string name="reasoning">思考过程</string>
     <string name="tool_call">工具调用</string>
     <string name="tool_running">运行中</string>

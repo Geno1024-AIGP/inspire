@@ -25,13 +25,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
@@ -40,11 +43,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -54,11 +59,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -76,6 +83,7 @@ import com.geno1024.aigp.inspire.core.MessagePart
 import com.geno1024.aigp.inspire.core.ModelInfo
 import com.geno1024.aigp.inspire.core.PermissionRequest
 import com.geno1024.aigp.inspire.core.ToolPart
+import kotlinx.coroutines.launch
 
 @Composable
 fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
@@ -87,6 +95,7 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val agents by viewModel.agents.collectAsStateWithLifecycle()
     val models by viewModel.models.collectAsStateWithLifecycle()
+    val workspaceRoot by viewModel.workspaceRoot.collectAsStateWithLifecycle()
 
     var input by rememberSaveable(session?.id) { mutableStateOf("") }
     var agentDialog by remember { mutableStateOf(false) }
@@ -125,46 +134,82 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
         input = ""
     }
 
-    Scaffold(
-        modifier = Modifier.imePadding(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = viewModel::backToProjects) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            session?.title?.ifBlank { null } ?: stringResource(R.string.untitled_session),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        project?.let {
-                            Text(
-                                it.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ChatDrawer(viewModel) { scope.launch { drawerState.close() } }
+        },
+    ) {
+        Scaffold(
+            modifier = Modifier.imePadding(),
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(
+                                Icons.Filled.Menu,
+                                contentDescription = stringResource(R.string.projects),
                             )
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = viewModel::openSessions) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.List,
-                            contentDescription = stringResource(R.string.sessions),
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+                    },
+                    title = {
+                        Column {
+                            Text(
+                                session?.title?.ifBlank { null }
+                                    ?: stringResource(R.string.untitled_session),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(
+                                modifier = Modifier.clickable { viewModel.openWorkspacePicker() },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Filled.Folder,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    project?.name
+                                        ?: workspaceRoot.ifBlank {
+                                            stringResource(R.string.choose_workspace)
+                                        },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Icon(
+                                    Icons.Filled.ArrowDropDown,
+                                    contentDescription = stringResource(R.string.change_workspace),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = viewModel::openSessions) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.List,
+                                contentDescription = stringResource(R.string.sessions),
+                            )
+                        }
+                        IconButton(onClick = viewModel::openSettings) {
+                            Icon(
+                                Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                            )
+                        }
+                    },
+                )
+            },
+        ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -241,12 +286,29 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                                 modifier = Modifier.fillParentMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    stringResource(R.string.empty_chat),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                )
+                                if (project == null) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.empty_chat_no_workspace),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                        )
+                                        Button(onClick = viewModel::openWorkspacePicker) {
+                                            Text(stringResource(R.string.choose_workspace))
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        stringResource(R.string.empty_chat),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -309,6 +371,7 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                     }
                 }
             }
+        }
         }
     }
 

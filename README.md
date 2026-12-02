@@ -52,15 +52,18 @@ add `http://<host-ip>:4096` and the same username/password. The app talks to
 `/api/info`, `/api/fs/list`, `/api/session`, `/api/session/{id}/message`,
 `/api/permission/request` and the `/api/event` SSE stream.
 
-Connecting has two levels. First pick the server; then browse the server's
-directories and confirm the folder that holds several projects. A remembered
-workspace folder skips the picker on the next launch.
+The app opens on the chat. Swipe from the left edge (or use the menu button) to
+pull out the project list. The workspace selector in the top bar opens the
+connection picker: choose an existing connection or add a new one, then browse
+the server's directories and confirm the folder that holds several projects.
+The remembered workspace and last project/session are restored on the next
+launch.
 
-The project list shows the folders directly under that workspace. Tapping a
-project goes straight into its chat: the newest session is resumed, and a
-session is created when the project has none. The session list is a secondary
-entry from the chat's top bar. The workspace folder and last project/session
-are remembered per server.
+The drawer lists the folders directly under the workspace. Tapping a project
+goes straight into its chat: the newest session is resumed, and a session is
+created when the project has none. The session list is a secondary entry from
+the chat. The workspace folder and last project/session are remembered per
+server.
 
 ## Versioning and signing
 

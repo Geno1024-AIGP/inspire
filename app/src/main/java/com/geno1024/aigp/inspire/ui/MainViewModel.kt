@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-enum class Screen { Servers, Workspaces, Projects, Sessions, Chat, Settings }
+enum class Screen { Servers, Workspaces, Sessions, Chat, Settings }
 
 enum class ConnectionState { Disconnected, Connecting, Connected }
 
@@ -61,11 +61,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _language = MutableStateFlow("system")
     val language: StateFlow<String> = _language.asStateFlow()
 
-    private val _screen = MutableStateFlow(Screen.Servers)
+    private val _screen = MutableStateFlow(Screen.Chat)
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
-    private var settingsReturn = Screen.Projects
-    private var workspacesReturn = Screen.Servers
+
+
+    private var settingsReturn = Screen.Chat
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -81,6 +82,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _foldersLoading = MutableStateFlow(false)
     val foldersLoading: StateFlow<Boolean> = _foldersLoading.asStateFlow()
+
+    private val _drawerProjects = MutableStateFlow<List<FileEntry>>(emptyList())
+    val drawerProjects: StateFlow<List<FileEntry>> = _drawerProjects.asStateFlow()
+
+    private val _drawerProjectsLoading = MutableStateFlow(false)
+    val drawerProjectsLoading: StateFlow<Boolean> = _drawerProjectsLoading.asStateFlow()
 
     private val _project = MutableStateFlow<ProjectRef?>(null)
     val project: StateFlow<ProjectRef?> = _project.asStateFlow()
@@ -143,7 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val servers = repo.servers.first()
             val activeId = repo.activeServerId.first()
             val profile = servers.firstOrNull { it.id == activeId }
-            if (profile != null) connect(profile, persistNew = false) else _screen.value = Screen.Servers
+            if (profile != null) connect(profile, persistNew = false)
         }
     }
 
@@ -155,6 +162,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         profile: ServerProfile,
         persistNew: Boolean,
         onComplete: ((ok: Boolean, error: String?) -> Unit)? = null,
+        afterConnect: Screen? = null,
     ) {
         if (_connection.value == ConnectionState.Connecting) {
             onComplete?.invoke(false, app.getString(R.string.connecting))
@@ -165,7 +173,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         openProjectJob?.cancel()
         openProjectJob = null
         client = null
-        workspacesReturn = Screen.Servers
         _activeServer.value = profile
         _connection.value = ConnectionState.Connecting
         _message.value = null
@@ -191,8 +198,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (persistNew) repo.upsertServer(profile)
                 repo.setActiveServer(profile.id)
                 selections = repo.selections.first()
-                enterWorkspace(profile)
+                // Picking a workspace is an explicit step; don't jump into the old chat.
+                enterWorkspace(profile, restoreLast = afterConnect == null)
                 startEvents()
+                if (afterConnect != null) _screen.value = afterConnect
                 true
             } catch (e: Throwable) {
                 error = describe(e)
@@ -216,25 +225,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * A remembered folder skips the picker; otherwise browsing starts at the server's
      * default directory and the user confirms the folder to use.
      */
-    private suspend fun enterWorkspace(profile: ServerProfile) {
+    private suspend fun enterWorkspace(profile: ServerProfile, restoreLast: Boolean) {
         _agents.value = emptyList()
         _models.value = emptyList()
+        // Chat is the landing screen. The remembered workspace only preloads the
+        // project list for the drawer; switching ws is always an explicit action.
         val remembered = selections.workspaceRoots[profile.id].orEmpty().trim()
-        if (remembered.isNotBlank()) {
-            _workspaceRoot.value = remembered
-            _browsePath.value = remembered
-            _lastProjectPath.value = selections.lastProjects[profile.id]
-            _screen.value = Screen.Projects
-            loadFolders(remembered)
-            return
+        val root = remembered.ifBlank {
+            withContext(Dispatchers.IO) {
+                runCatching { client?.location()?.directory }.getOrNull()
+            }.orEmpty().trim().ifBlank { "/" }
         }
-        val start = withContext(Dispatchers.IO) {
-            runCatching { client?.location()?.directory }.getOrNull()
-        }.orEmpty().trim().ifBlank { "/" }
-        _workspaceRoot.value = ""
-        _browsePath.value = start
-        _screen.value = Screen.Workspaces
-        loadFolders(start)
+        _workspaceRoot.value = remembered
+        _browsePath.value = root
+        _lastProjectPath.value = selections.lastProjects[profile.id]
+        loadFolders(root)
+        refreshDrawerProjects()
+        val last = selections.lastProjects[profile.id]
+        if (restoreLast && remembered.isNotBlank() && !last.isNullOrBlank()) {
+            restoreChat(profile, last)
+        }
+    }
+
+    /** Bring the saved project and its last session back into the landing chat. */
+    private fun restoreChat(profile: ServerProfile, path: String) {
+        val c = client ?: return
+        _project.value = ProjectRef(path, path.trimEnd('/').substringAfterLast('/').ifBlank { path })
+        loadAgentsAndModels()
+        viewModelScope.launch {
+            try {
+                val sessions = withContext(Dispatchers.IO) { c.sessions(path) }
+                val statuses = withContext(Dispatchers.IO) {
+                    runCatching { c.sessionStatuses(path) }.getOrDefault(emptyMap())
+                }
+                _sessions.value = sessions.sortedByDescending { it.updated }
+                _sessionStatuses.value = statuses
+                val lastId = selections.lastSessions[sessionKey(profile.id, path)]
+                val target = sessions.firstOrNull { it.id == lastId } ?: sessions.firstOrNull()
+                if (target != null) openSession(target)
+            } catch (e: Throwable) {
+                _message.value = describe(e)
+            }
+        }
     }
 
     fun disconnect() {
@@ -258,6 +290,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _workspaceRoot.value = ""
         _browsePath.value = ""
         _folders.value = emptyList()
+        _drawerProjects.value = emptyList()
         _openingProject.value = null
         _lastProjectPath.value = null
         _screen.value = Screen.Servers
@@ -295,26 +328,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Workspace and projects
     // ---------------------------------------------------------------------
 
-    /** Opens the folder picker for the second connection level. */
+    /**
+     * Top-left entry in chat: pick an existing connection or add a new one.
+     * The connection then leads to its workspace folder picker.
+     */
+    fun openWorkspacePicker() {
+        openProjectJob?.cancel()
+        _openingProject.value = null
+        _screen.value = Screen.Servers
+    }
+
+    fun closeWorkspacePicker() {
+        _screen.value = Screen.Chat
+    }
+
+    /** Opens the folder browser for the current connection. */
     fun openWorkspaces() {
         openProjectJob?.cancel()
         _openingProject.value = null
-        workspacesReturn = if (_screen.value == Screen.Projects) Screen.Projects else Screen.Servers
         val start = _workspaceRoot.value.ifBlank { _browsePath.value }.ifBlank { "/" }
         _browsePath.value = start
         _screen.value = Screen.Workspaces
         loadFolders(start)
     }
 
-    /** Leaves the folder picker: back to the projects, or out of a fresh connection. */
+    /** Back from the folder browser returns to the connection list. */
     fun closeWorkspaces() {
-        if (workspacesReturn == Screen.Projects && _workspaceRoot.value.isNotBlank()) {
-            _browsePath.value = _workspaceRoot.value
-            _screen.value = Screen.Projects
-            loadFolders(_workspaceRoot.value)
-        } else {
-            disconnect()
-        }
+        _screen.value = Screen.Servers
     }
 
     /** Confirms the folder currently being browsed as the workspace root. */
@@ -323,12 +363,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _workspaceRoot.value = path
         _browsePath.value = path
         _project.value = null
+        _activeSession.value = null
+        _chat.value = ChatState()
+        _permissions.value = emptyList()
+        _sessionStatuses.value = emptyMap()
         _lastProjectPath.value = null
         _openingProject.value = null
         val server = _activeServer.value
         if (server != null) viewModelScope.launch { repo.setWorkspaceRoot(server.id, path) }
-        _screen.value = Screen.Projects
+        _screen.value = Screen.Chat
         loadFolders(path)
+        refreshDrawerProjects()
     }
 
     fun browseTo(path: String) {
@@ -351,6 +396,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshProjects() {
         loadFolders(_workspaceRoot.value)
+        refreshDrawerProjects()
+    }
+
+    /** Projects shown in the chat drawer come from the workspace root, not the browser path. */
+    fun refreshDrawerProjects() {
+        val path = _workspaceRoot.value
+        if (path.isBlank()) {
+            _drawerProjects.value = emptyList()
+            return
+        }
+        val c = client ?: return
+        _drawerProjectsLoading.value = true
+        viewModelScope.launch {
+            try {
+                val entries = withContext(Dispatchers.IO) {
+                    c.listDirectory(path).filter { it.isDirectory }.sortedBy { it.name.lowercase() }
+                }
+                _drawerProjects.value = entries
+            } catch (e: Throwable) {
+                _drawerProjects.value = emptyList()
+                _message.value = app.getString(R.string.error_load_folders, describe(e))
+            } finally {
+                _drawerProjectsLoading.value = false
+            }
+        }
     }
 
     private fun loadFolders(path: String) {
@@ -407,19 +477,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 openSession(session)
             } catch (e: Throwable) {
                 _message.value = describe(e)
-                _screen.value = Screen.Sessions
             } finally {
                 _openingProject.value = null
             }
         }
     }
 
-    fun backToProjects() {
-        _screen.value = Screen.Projects
-        _activeSession.value = null
-        _chat.value = ChatState()
-        _permissions.value = emptyList()
-        refreshProjects()
+    /** Chat is the landing screen; the drawer holds the project list. */
+    fun backToChat() {
+        _screen.value = Screen.Chat
+        refreshDrawerProjects()
     }
 
     /** The session list is a secondary entry inside a project's chat. */
@@ -429,7 +496,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeSessions() {
-        _screen.value = if (_activeSession.value != null) Screen.Chat else Screen.Projects
+        _screen.value = Screen.Chat
     }
 
     // ---------------------------------------------------------------------
