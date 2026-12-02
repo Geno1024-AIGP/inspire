@@ -102,6 +102,13 @@ jobs:
           NAME="$RUNNER_TEMP/inspire-$VERSION_NAME.apk"
           cp "$APK" "$NAME"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # A tag can already be a finished stable release; a canary build of
+            # the same commit must not demote it back to a prerelease.
+            IS_PRERELEASE=$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)
+            if [ "$IS_PRERELEASE" != "true" ]; then
+              echo "Release $TAG is stable; leaving it alone."
+              exit 0
+            fi
             gh release upload "$TAG" "$NAME" --clobber
             gh release edit "$TAG" --prerelease
           else
@@ -112,3 +119,24 @@ jobs:
               --notes "CI prerelease $VERSION_NAME ($VERSION_CODE)" \
               --prerelease
           fi
+
+      - name: Keep only the newest canary
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # `gh release list` is newest first. Keep the first prerelease and
+          # delete the rest; stable releases are untouched. This also does the
+          # right thing when a re-run finds its tag already promoted to stable.
+          TAGS=$(gh release list --repo "${{ github.repository }}" --limit 100 \
+            --json tagName,isPrerelease \
+            --jq '[.[] | select(.isPrerelease) | .tagName]')
+          KEEP=$(printf '%s' "$TAGS" | jq -r '.[0] // empty')
+          echo "Keeping canary: ${KEEP:-none}"
+          printf '%s' "$TAGS" | jq -r '.[1:][]' |
+          while IFS= read -r OLD; do
+            [ -z "$OLD" ] && continue
+            echo "Removing old canary $OLD"
+            gh release delete "$OLD" --repo "${{ github.repository }}" --yes --cleanup-tag
+          done
