@@ -171,10 +171,14 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
     }
 
     draft?.let { current ->
+        var connecting by remember(current.id, current.url, current.backend) { mutableStateOf(false) }
+        var connectError by remember(current.id, current.url, current.backend) { mutableStateOf<String?>(null) }
         ServerEditorDialog(
             draft = current,
             editing = current.id != null,
-            onDismiss = { draft = null },
+            connecting = connecting,
+            connectError = connectError,
+            onDismiss = { if (!connecting) draft = null },
             onConfirm = { updated ->
                 val profile = if (current.id == null) {
                     SettingsRepository.newServer(
@@ -194,11 +198,16 @@ fun ConnectScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState
                         name = updated.name.trim(),
                     )
                 }
-                draft = null
                 if (current.id == null) {
-                    viewModel.connect(profile, persistNew = true)
+                    connecting = true
+                    connectError = null
+                    viewModel.connect(profile, persistNew = true) { ok, err ->
+                        connecting = false
+                        if (ok) draft = null else connectError = err
+                    }
                 } else {
                     viewModel.saveServer(profile)
+                    draft = null
                 }
             },
         )
@@ -334,12 +343,13 @@ private fun ServerCard(
 }
 
 @Composable
-private fun BackendPicker(selectedId: String, onSelect: (String) -> Unit) {
+private fun BackendPicker(selectedId: String, onSelect: (String) -> Unit, enabled: Boolean = true) {
     var open by remember { mutableStateOf(false) }
     val selected = AgentBackends.info(selectedId)
     Box {
         OutlinedButton(
             onClick = { open = true },
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -372,6 +382,8 @@ private fun BackendPicker(selectedId: String, onSelect: (String) -> Unit) {
 private fun ServerEditorDialog(
     draft: ServerDraft,
     editing: Boolean,
+    connecting: Boolean,
+    connectError: String?,
     onDismiss: () -> Unit,
     onConfirm: (ServerDraft) -> Unit,
 ) {
@@ -384,9 +396,10 @@ private fun ServerEditorDialog(
     var error by remember { mutableStateOf<String?>(null) }
     val invalidUrl = stringResource(R.string.error_invalid_url)
     val backend = AgentBackends.info(backendId)
+    val displayError = connectError ?: error
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!connecting) onDismiss() },
         title = { Text(stringResource(if (editing) R.string.edit_server else R.string.add_server)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -395,18 +408,23 @@ private fun ServerEditorDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.server_name)) },
                     singleLine = true,
+                    enabled = !connecting,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                BackendPicker(selectedId = backendId, onSelect = { backendId = it })
+                BackendPicker(selectedId = backendId, onSelect = { backendId = it }, enabled = !connecting)
                 OutlinedTextField(
                     value = url,
-                    onValueChange = { url = it },
+                    onValueChange = {
+                        url = it
+                        if (error != null) error = null
+                    },
                     label = { Text(stringResource(R.string.server_url)) },
                     placeholder = {
                         Text(stringResource(R.string.server_url_hint, backend.defaultPort ?: 4096))
                     },
                     singleLine = true,
-                    isError = error != null,
+                    enabled = !connecting,
+                    isError = displayError != null,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Next,
@@ -419,6 +437,7 @@ private fun ServerEditorDialog(
                     label = { Text(stringResource(R.string.server_username)) },
                     placeholder = { Text(backend.usernameHint.orEmpty()) },
                     singleLine = true,
+                    enabled = !connecting,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -427,6 +446,7 @@ private fun ServerEditorDialog(
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.server_password)) },
                     singleLine = true,
+                    enabled = !connecting,
                     visualTransformation = if (showPassword) VisualTransformation.None
                     else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -434,7 +454,7 @@ private fun ServerEditorDialog(
                         imeAction = ImeAction.Done,
                     ),
                     trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
+                        IconButton(onClick = { showPassword = !showPassword }, enabled = !connecting) {
                             Icon(
                                 if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                 contentDescription = null,
@@ -443,7 +463,7 @@ private fun ServerEditorDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let {
+                displayError?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
@@ -453,27 +473,49 @@ private fun ServerEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val normalized = url.trim()
-                if (!normalized.startsWith("http://") && !normalized.startsWith("https://")) {
-                    error = invalidUrl
-                    return@TextButton
+            TextButton(
+                enabled = !connecting,
+                onClick = {
+                    val normalized = url.trim()
+                    if (!normalized.startsWith("http://") && !normalized.startsWith("https://")) {
+                        error = invalidUrl
+                        return@TextButton
+                    }
+                    error = null
+                    onConfirm(
+                        draft.copy(
+                            name = name,
+                            backend = backendId,
+                            url = normalized,
+                            username = username,
+                            password = password,
+                        ),
+                    )
+                },
+            ) {
+                if (connecting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
                 }
-                onConfirm(
-                    draft.copy(
-                        name = name,
-                        backend = backendId,
-                        url = normalized,
-                        username = username,
-                        password = password,
+                Text(
+                    stringResource(
+                        when {
+                            connecting -> R.string.connecting
+                            editing -> R.string.save
+                            else -> R.string.connect
+                        },
                     ),
                 )
-            }) {
-                Text(stringResource(if (editing) R.string.save else R.string.connect))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, enabled = !connecting) {
+                Text(stringResource(R.string.cancel))
+            }
         },
     )
 }

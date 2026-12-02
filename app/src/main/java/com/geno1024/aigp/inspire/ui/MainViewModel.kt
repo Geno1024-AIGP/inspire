@@ -151,8 +151,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Connection
     // ---------------------------------------------------------------------
 
-    fun connect(profile: ServerProfile, persistNew: Boolean) {
-        if (_connection.value == ConnectionState.Connecting) return
+    fun connect(
+        profile: ServerProfile,
+        persistNew: Boolean,
+        onComplete: ((ok: Boolean, error: String?) -> Unit)? = null,
+    ) {
+        if (_connection.value == ConnectionState.Connecting) {
+            onComplete?.invoke(false, app.getString(R.string.connecting))
+            return
+        }
         eventJob?.cancel()
         eventJob = null
         openProjectJob?.cancel()
@@ -169,7 +176,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _chat.value = ChatState()
         _permissions.value = emptyList()
         viewModelScope.launch {
-            try {
+            var error: String? = null
+            val ok = try {
                 val created = AgentBackends.create(
                     profile.backendInfo,
                     profile.url,
@@ -185,10 +193,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 selections = repo.selections.first()
                 enterWorkspace(profile)
                 startEvents()
+                true
             } catch (e: Throwable) {
+                error = describe(e)
                 _connection.value = ConnectionState.Disconnected
-                _message.value = describe(e)
+                if (onComplete == null) _message.value = error
+                false
             }
+            onComplete?.invoke(ok, error)
         }
     }
 
