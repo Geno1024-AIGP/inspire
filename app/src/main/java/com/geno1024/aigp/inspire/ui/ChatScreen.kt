@@ -521,13 +521,10 @@ private fun MessageBody(message: ChatMessage) {
     }
 
     if (message.text.isNotBlank()) {
-        SelectionContainer {
-            Text(
-                message.text,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Default,
-            )
-        }
+        MarkdownMessage(
+            message.text,
+            baseStyle = MaterialTheme.typography.bodyMedium,
+        )
     } else if (message.parts.isEmpty() && message.reasoning.isNullOrBlank()) {
         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
     }

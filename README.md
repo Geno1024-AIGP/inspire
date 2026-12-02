@@ -65,6 +65,10 @@ created when the project has none. The session list is a secondary entry from
 the chat. The workspace folder and last project/session are remembered per
 server.
 
+Assistant replies are rendered as Markdown: headings, lists and task items,
+quotes, fenced code with a copy button, tables, links and emphasis. Mermaid
+fences are shown as ordinary code blocks.
+
 ## Versioning and signing
 
 This repository follows the org rules in
