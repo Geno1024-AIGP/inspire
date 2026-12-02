@@ -38,23 +38,20 @@
     <string name="remove_server">移除服务器</string>
     <string name="remove_server_confirm">移除“%1$s”？已保存的会话不受影响。</string>
 
-    <!-- Projects -->
-    <string name="workspace_root">工作区根目录</string>
-    <string name="workspace_hint">/home/you/projects</string>
+    <!-- Workspace and projects -->
+    <string name="workspace">工作区</string>
+    <string name="choose_workspace_folder">选择包含多个项目的文件夹。需要的话可以先进入子目录。</string>
+    <string name="use_this_folder">使用此文件夹</string>
+    <string name="change_folder">更改文件夹</string>
     <string name="projects">项目</string>
+    <string name="choose_project">选择一个项目开始对话。</string>
+    <string name="no_projects">这里没有项目文件夹</string>
+    <string name="loading_projects">正在加载项目…</string>
     <string name="no_folders">这里没有文件夹</string>
-    <string name="open_current">打开当前文件夹</string>
     <string name="up">上一级</string>
     <string name="loading_folders">正在加载文件夹…</string>
-    <string name="choose_workspace">输入服务器上的文件夹路径，或从服务器主目录开始浏览。</string>
-    <string name="browse">浏览</string>
     <string name="folders">文件夹</string>
-    <string name="go">前往</string>
-    <string name="set_workspace_root">设为工作区根目录</string>
-    <string name="last_project">上次的项目</string>
-    <string name="resume">继续</string>
-    <string name="open">打开</string>
-    <string name="open_project">打开项目</string>
+    <string name="last_project">上次使用</string>
 
     <!-- Sessions -->
     <string name="sessions">会话</string>

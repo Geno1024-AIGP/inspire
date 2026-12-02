@@ -69,7 +69,7 @@ fun SessionsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostStat
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = viewModel::backToProjects) {
+                    IconButton(onClick = viewModel::closeSessions) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
@@ -78,14 +78,10 @@ fun SessionsScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostStat
                 },
                 title = {
                     Column {
-                        Text(
-                            project?.name ?: stringResource(R.string.sessions),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        project?.path?.let {
+                        Text(stringResource(R.string.sessions))
+                        project?.let {
                             Text(
-                                it,
+                                it.name,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

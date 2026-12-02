@@ -38,23 +38,20 @@
     <string name="remove_server">Remove server</string>
     <string name="remove_server_confirm">Remove \"%1$s\"? Saved sessions are not affected.</string>
 
-    <!-- Projects -->
-    <string name="workspace_root">Workspace root</string>
-    <string name="workspace_hint">/home/you/projects</string>
+    <!-- Workspace and projects -->
+    <string name="workspace">Workspace</string>
+    <string name="choose_workspace_folder">Pick the folder that holds your projects. Browse into subfolders first if needed.</string>
+    <string name="use_this_folder">Use this folder</string>
+    <string name="change_folder">Change folder</string>
     <string name="projects">Projects</string>
+    <string name="choose_project">Pick a project to start chatting.</string>
+    <string name="no_projects">No project folders here</string>
+    <string name="loading_projects">Loading projects…</string>
     <string name="no_folders">No folders here</string>
-    <string name="open_current">Open this folder</string>
     <string name="up">Up</string>
     <string name="loading_folders">Loading folders…</string>
-    <string name="choose_workspace">Type a folder path on the server, or browse from the server\'s home directory.</string>
-    <string name="browse">Browse</string>
     <string name="folders">Folders</string>
-    <string name="go">Go</string>
-    <string name="set_workspace_root">Use as workspace root</string>
-    <string name="last_project">Last project</string>
-    <string name="resume">Resume</string>
-    <string name="open">Open</string>
-    <string name="open_project">Open project</string>
+    <string name="last_project">Last used</string>
 
     <!-- Sessions -->
     <string name="sessions">Sessions</string>

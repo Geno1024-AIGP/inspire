@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ExpandLess
@@ -130,7 +131,7 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = viewModel::backToSessions) {
+                    IconButton(onClick = viewModel::backToProjects) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
@@ -151,6 +152,14 @@ fun ChatScreen(viewModel: MainViewModel, snackbarHostState: SnackbarHostState) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = viewModel::openSessions) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.List,
+                            contentDescription = stringResource(R.string.sessions),
+                        )
                     }
                 },
             )

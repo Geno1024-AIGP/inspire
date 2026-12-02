@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-enum class Screen { Servers, Projects, Sessions, Chat, Settings }
+enum class Screen { Servers, Workspaces, Projects, Sessions, Chat, Settings }
 
 enum class ConnectionState { Disconnected, Connecting, Connected }
 
@@ -65,6 +65,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
     private var settingsReturn = Screen.Projects
+    private var workspacesReturn = Screen.Servers
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -83,6 +84,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _project = MutableStateFlow<ProjectRef?>(null)
     val project: StateFlow<ProjectRef?> = _project.asStateFlow()
+
+    /** Path of the project row currently being opened, so the list can show progress. */
+    private val _openingProject = MutableStateFlow<String?>(null)
+    val openingProject: StateFlow<String?> = _openingProject.asStateFlow()
+
+    /** Project last opened on this server, highlighted in the project list. */
+    private val _lastProjectPath = MutableStateFlow<String?>(null)
+    val lastProjectPath: StateFlow<String?> = _lastProjectPath.asStateFlow()
 
     private val _sessions = MutableStateFlow<List<Session>>(emptyList())
     val sessions: StateFlow<List<Session>> = _sessions.asStateFlow()
@@ -116,6 +125,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var client: AgentBackend? = null
     private var eventJob: Job? = null
+    private var openProjectJob: Job? = null
     private var selections = Selections()
 
     init {
@@ -145,10 +155,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_connection.value == ConnectionState.Connecting) return
         eventJob?.cancel()
         eventJob = null
+        openProjectJob?.cancel()
+        openProjectJob = null
         client = null
+        workspacesReturn = Screen.Servers
         _activeServer.value = profile
         _connection.value = ConnectionState.Connecting
         _message.value = null
+        _project.value = null
+        _activeSession.value = null
+        _sessions.value = emptyList()
+        _sessionStatuses.value = emptyMap()
+        _chat.value = ChatState()
+        _permissions.value = emptyList()
         viewModelScope.launch {
             try {
                 val created = AgentBackends.create(
@@ -164,9 +183,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (persistNew) repo.upsertServer(profile)
                 repo.setActiveServer(profile.id)
                 selections = repo.selections.first()
-                restoreWorkspace(profile)
+                enterWorkspace(profile)
                 startEvents()
-                _screen.value = Screen.Projects
             } catch (e: Throwable) {
                 _connection.value = ConnectionState.Disconnected
                 _message.value = describe(e)
@@ -180,26 +198,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.upsertServer(profile) }
     }
 
-    private suspend fun restoreWorkspace(profile: ServerProfile) {
-        var root = selections.workspaceRoots[profile.id].orEmpty()
-        if (root.isBlank()) {
-            root = withContext(Dispatchers.IO) {
-                runCatching { client?.location()?.directory }.getOrNull().orEmpty()
-            }
+    /**
+     * Second connection level: the folder on the server that holds several projects.
+     *
+     * A remembered folder skips the picker; otherwise browsing starts at the server's
+     * default directory and the user confirms the folder to use.
+     */
+    private suspend fun enterWorkspace(profile: ServerProfile) {
+        _agents.value = emptyList()
+        _models.value = emptyList()
+        val remembered = selections.workspaceRoots[profile.id].orEmpty().trim()
+        if (remembered.isNotBlank()) {
+            _workspaceRoot.value = remembered
+            _browsePath.value = remembered
+            _lastProjectPath.value = selections.lastProjects[profile.id]
+            _screen.value = Screen.Projects
+            loadFolders(remembered)
+            return
         }
-        _workspaceRoot.value = root
-        _browsePath.value = root
-        loadFolders(root)
-        val lastProject = selections.lastProjects[profile.id]
-        if (!lastProject.isNullOrBlank()) {
-            // Keep the last project visible so returning users can resume quickly.
-            _project.value = ProjectRef(lastProject, lastProject.substringAfterLast('/'))
-        }
+        val start = withContext(Dispatchers.IO) {
+            runCatching { client?.location()?.directory }.getOrNull()
+        }.orEmpty().trim().ifBlank { "/" }
+        _workspaceRoot.value = ""
+        _browsePath.value = start
+        _screen.value = Screen.Workspaces
+        loadFolders(start)
     }
 
     fun disconnect() {
         eventJob?.cancel()
         eventJob = null
+        openProjectJob?.cancel()
+        openProjectJob = null
         client = null
         viewModelScope.launch { repo.setActiveServer(null) }
         _activeServer.value = null
@@ -213,6 +243,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _permissions.value = emptyList()
         _agents.value = emptyList()
         _models.value = emptyList()
+        _workspaceRoot.value = ""
+        _browsePath.value = ""
+        _folders.value = emptyList()
+        _openingProject.value = null
+        _lastProjectPath.value = null
         _screen.value = Screen.Servers
     }
 
@@ -245,16 +280,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---------------------------------------------------------------------
-    // Folders and projects
+    // Workspace and projects
     // ---------------------------------------------------------------------
 
-    fun setWorkspaceRoot(path: String) {
-        val trimmed = path.trim().trimEnd('/').ifBlank { "/" }
-        _workspaceRoot.value = trimmed
-        _browsePath.value = trimmed
-        val server = _activeServer.value ?: return
-        viewModelScope.launch { repo.setWorkspaceRoot(server.id, trimmed) }
-        loadFolders(trimmed)
+    /** Opens the folder picker for the second connection level. */
+    fun openWorkspaces() {
+        openProjectJob?.cancel()
+        _openingProject.value = null
+        workspacesReturn = if (_screen.value == Screen.Projects) Screen.Projects else Screen.Servers
+        val start = _workspaceRoot.value.ifBlank { _browsePath.value }.ifBlank { "/" }
+        _browsePath.value = start
+        _screen.value = Screen.Workspaces
+        loadFolders(start)
+    }
+
+    /** Leaves the folder picker: back to the projects, or out of a fresh connection. */
+    fun closeWorkspaces() {
+        if (workspacesReturn == Screen.Projects && _workspaceRoot.value.isNotBlank()) {
+            _browsePath.value = _workspaceRoot.value
+            _screen.value = Screen.Projects
+            loadFolders(_workspaceRoot.value)
+        } else {
+            disconnect()
+        }
+    }
+
+    /** Confirms the folder currently being browsed as the workspace root. */
+    fun useWorkspaceFolder() {
+        val path = _browsePath.value.trim().trimEnd('/').ifBlank { "/" }
+        _workspaceRoot.value = path
+        _browsePath.value = path
+        _project.value = null
+        _lastProjectPath.value = null
+        _openingProject.value = null
+        val server = _activeServer.value
+        if (server != null) viewModelScope.launch { repo.setWorkspaceRoot(server.id, path) }
+        _screen.value = Screen.Projects
+        loadFolders(path)
     }
 
     fun browseTo(path: String) {
@@ -273,6 +335,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshFolders() {
         loadFolders(_browsePath.value)
+    }
+
+    fun refreshProjects() {
+        loadFolders(_workspaceRoot.value)
     }
 
     private fun loadFolders(path: String) {
@@ -294,26 +360,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openProject(path: String, resumeLast: Boolean = false) {
-        if (path.isBlank()) return
+    /**
+     * Selecting a project goes straight into its chat: resume the project's newest
+     * session, or create one when the project has none yet.
+     */
+    fun openProject(path: String) {
+        if (path.isBlank() || _openingProject.value != null) return
+        val c = client ?: return
         val name = path.trimEnd('/').substringAfterLast('/').ifBlank { path }
         _project.value = ProjectRef(path, name)
         _activeSession.value = null
         _chat.value = ChatState()
         _permissions.value = emptyList()
-        _screen.value = Screen.Sessions
-        val server = _activeServer.value ?: return
-        viewModelScope.launch { repo.setLastProject(server.id, path) }
-        refreshSessions(resumeLast)
+        _sessionStatuses.value = emptyMap()
+        _openingProject.value = path
+        _lastProjectPath.value = path
+        val server = _activeServer.value
+        if (server != null) viewModelScope.launch { repo.setLastProject(server.id, path) }
         loadAgentsAndModels()
-    }
-
-    fun openBrowseFolder(path: String) {
-        setWorkspaceRoot(path)
-    }
-
-    fun openProject() {
-        _project.value?.let { openProject(it.path) }
+        openProjectJob?.cancel()
+        openProjectJob = viewModelScope.launch {
+            try {
+                val sessions = withContext(Dispatchers.IO) { c.sessions(path) }
+                val statuses = withContext(Dispatchers.IO) {
+                    runCatching { c.sessionStatuses(path) }.getOrDefault(emptyMap())
+                }
+                _sessions.value = sessions.sortedByDescending { it.updated }
+                _sessionStatuses.value = statuses
+                val lastId = server?.let { selections.lastSessions[sessionKey(it.id, path)] }
+                val target = sessions.firstOrNull { it.id == lastId } ?: sessions.firstOrNull()
+                val session = target ?: withContext(Dispatchers.IO) {
+                    c.createSession(directory = path)
+                }.also { _sessions.value = listOf(it) + _sessions.value }
+                openSession(session)
+            } catch (e: Throwable) {
+                _message.value = describe(e)
+                _screen.value = Screen.Sessions
+            } finally {
+                _openingProject.value = null
+            }
+        }
     }
 
     fun backToProjects() {
@@ -321,23 +407,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _activeSession.value = null
         _chat.value = ChatState()
         _permissions.value = emptyList()
+        refreshProjects()
     }
 
-    fun backToSessions() {
+    /** The session list is a secondary entry inside a project's chat. */
+    fun openSessions() {
         _screen.value = Screen.Sessions
-        _activeSession.value = null
-        _chat.value = ChatState()
-        _permissions.value = emptyList()
         refreshSessions()
+    }
+
+    fun closeSessions() {
+        _screen.value = if (_activeSession.value != null) Screen.Chat else Screen.Projects
     }
 
     // ---------------------------------------------------------------------
     // Sessions
     // ---------------------------------------------------------------------
 
-    fun refreshSessions() = refreshSessions(resumeLast = false)
-
-    private fun refreshSessions(resumeLast: Boolean) {
+    fun refreshSessions() {
         val project = _project.value ?: return
         val c = client ?: return
         _sessionsLoading.value = true
@@ -351,12 +438,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _sessionStatuses.value = statuses
                 _activeSession.value?.let { active ->
                     sessions.firstOrNull { it.id == active.id }?.let { _activeSession.value = it }
-                }
-                if (resumeLast) {
-                    val server = _activeServer.value
-                    val lastId = server?.let { selections.lastSessions[sessionKey(it.id, project.path)] }
-                    val last = sessions.firstOrNull { it.id == lastId }
-                    if (last != null && _activeSession.value == null) openSession(last)
                 }
             } catch (e: Throwable) {
                 _message.value = app.getString(R.string.error_load_sessions, describe(e))
@@ -381,13 +462,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         loadMessages(session.id)
         loadPermissions()
-    }
-
-    fun openLastSession() {
-        val project = _project.value ?: return
-        val server = _activeServer.value ?: return
-        val id = selections.lastSessions[sessionKey(server.id, project.path)] ?: return
-        _sessions.value.firstOrNull { it.id == id }?.let { openSession(it) }
     }
 
     fun newSession(title: String? = null) {

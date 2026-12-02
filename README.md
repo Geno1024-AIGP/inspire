@@ -1,9 +1,9 @@
 # Inspire
 
 An Android client for coding-agent backends: connect to your own server, pick a
-project folder under a workspace root, and keep a coding conversation going
-from your phone. [OpenCode](https://opencode.ai) is supported today; the backend
-picker is built to take more adapters.
+project folder, and keep a coding conversation going from your phone.
+[OpenCode](https://opencode.ai) is supported today; the backend picker is built
+to take more adapters.
 
 Phase 1 is Android. The data layer lives in a plain Kotlin/JVM module so a
 desktop client can reuse it later.
@@ -52,10 +52,15 @@ add `http://<host-ip>:4096` and the same username/password. The app talks to
 `/api/info`, `/api/fs/list`, `/api/session`, `/api/session/{id}/message`,
 `/api/permission/request` and the `/api/event` SSE stream.
 
-The first screen after connecting is the workspace browser. Type a root path or
-walk down from the server's default directory, then tap the play button on a
-folder to open it as a project. The workspace root and last project/session are
-remembered per server.
+Connecting has two levels. First pick the server; then browse the server's
+directories and confirm the folder that holds several projects. A remembered
+workspace folder skips the picker on the next launch.
+
+The project list shows the folders directly under that workspace. Tapping a
+project goes straight into its chat: the newest session is resumed, and a
+session is created when the project has none. The session list is a secondary
+entry from the chat's top bar. The workspace folder and last project/session
+are remembered per server.
 
 ## Versioning and signing
 
