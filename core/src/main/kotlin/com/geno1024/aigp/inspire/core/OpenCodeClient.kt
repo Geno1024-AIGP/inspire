@@ -76,11 +76,19 @@ class OpenCodeClient(
     override suspend fun sessions(directory: String, limit: Int): List<Session> =
         transport.execute(
             "GET",
-            "/api/session${transport.query(mapOf("limit" to limit.toString(), "order" to "desc"))}",
+            "/api/session${transport.query(mapOf(
+                "limit" to limit.toString(),
+                "order" to "desc",
+                // The header picks the location, but the list route needs the
+                // explicit filter or it returns sessions from every directory.
+                "directory" to directory,
+            ))}",
             headers = transport.headersFor(directory),
         ) { text ->
             if (text.isBlank()) emptyList()
-            else json.decodeFromString(V2SessionsEnvelope.serializer(), text).data.map { it.toSession() }
+            else json.decodeFromString(V2SessionsEnvelope.serializer(), text).data
+                .map { it.toSession() }
+                .filter { sessionBelongsTo(directory, it.directory) }
         }
 
     suspend fun session(id: String): Session =
@@ -309,3 +317,17 @@ class OpenCodeClient(
         }
     }
 }
+
+/**
+ * A backend that ignores the session list's `directory` filter must not leak
+ * another project's sessions into this one. Sessions without a directory are
+ * kept: older servers may omit the field, and dropping them would hide every
+ * session they do have.
+ */
+internal fun sessionBelongsTo(directory: String, sessionDirectory: String): Boolean {
+    if (sessionDirectory.isBlank()) return true
+    return sessionDirectory.normalizedDirectory() == directory.normalizedDirectory()
+}
+
+private fun String.normalizedDirectory(): String =
+    trim().trimEnd('/').ifEmpty { "/" }
