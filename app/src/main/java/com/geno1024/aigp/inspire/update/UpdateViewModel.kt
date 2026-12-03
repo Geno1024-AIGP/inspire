@@ -1,6 +1,5 @@
 package com.geno1024.aigp.inspire.update
 
-import android.app.Activity
 import android.app.Application
 import android.content.pm.PackageInstaller
 import androidx.lifecycle.AndroidViewModel
@@ -253,17 +252,17 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun install(activity: Activity) {
+    fun install() {
         val apk = state.value.downloaded ?: return
-        if (!ApkInstaller.canInstallPackages(activity)) {
+        if (!ApkInstaller.canInstallPackages(app)) {
             state.update {
                 it.copy(message = app.getString(R.string.update_install_permission_needed))
             }
-            runCatching { ApkInstaller.openInstallPermission(activity) }
+            runCatching { ApkInstaller.openInstallPermission(app) }
             return
         }
         viewModelScope.launch {
-            runCatching { ApkInstaller.install(activity, apk) }
+            runCatching { ApkInstaller.install(app, apk) }
                 .onSuccess {
                     state.update {
                         it.copy(message = app.getString(R.string.update_install_started))
@@ -300,17 +299,13 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         state.update { it.copy(error = null) }
     }
 
-    /** Called when the composed screen has no Activity to hand to the installer. */
-    fun installFailedNoActivity() {
-        state.update { it.copy(error = app.getString(R.string.update_install_no_activity)) }
-    }
-
     private fun installedVersion(): String = runCatching {
         @Suppress("DEPRECATION")
         app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
 
     private fun installMessage(status: Int): String = when (status) {
+        InstallStatus.NO_INSTALLER -> app.getString(R.string.update_install_no_installer)
         PackageInstaller.STATUS_SUCCESS -> app.getString(R.string.update_install_success)
         PackageInstaller.STATUS_FAILURE_ABORTED -> app.getString(R.string.update_install_canceled)
         PackageInstaller.STATUS_FAILURE_CONFLICT -> app.getString(R.string.update_install_conflict)

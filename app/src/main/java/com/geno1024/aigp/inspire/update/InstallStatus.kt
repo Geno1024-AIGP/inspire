@@ -13,6 +13,12 @@ import kotlinx.coroutines.flow.asSharedFlow
  */
 object InstallStatus {
 
+    /**
+     * Local result: the platform asked for a confirmation screen but no
+     * installer UI could be started. Not a package-installer status code.
+     */
+    const val NO_INSTALLER = -1000
+
     private val _events = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     val events: SharedFlow<Int> = _events.asSharedFlow()
 

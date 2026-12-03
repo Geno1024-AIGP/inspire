@@ -157,7 +157,7 @@
     <string name="update_install_permission_needed">Allow Inspire to install apps first.</string>
     <string name="update_install_started">Installer opened. Confirm to install.</string>
     <string name="update_install_not_started">Could not start the install: %1$s</string>
-    <string name="update_install_no_activity">No screen is available to start the installer.</string>
+    <string name="update_install_no_installer">This device has no app that can install packages.</string>
     <string name="update_install_success">Update installed.</string>
     <string name="update_install_canceled">Install canceled.</string>
     <string name="update_install_conflict">The installed app conflicts with this build.</string>

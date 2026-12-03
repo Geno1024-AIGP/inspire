@@ -20,10 +20,14 @@ class InstallReceiver : BroadcastReceiver() {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirm = intent.confirmation()
-            if (confirm != null) {
-                runCatching {
-                    context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
+            if (confirm == null) {
+                InstallStatus.publish(InstallStatus.NO_INSTALLER)
+                return
+            }
+            runCatching {
+                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure {
+                InstallStatus.publish(InstallStatus.NO_INSTALLER)
             }
             return
         }

@@ -157,7 +157,7 @@
     <string name="update_install_permission_needed">请先允许 Inspire 安装应用。</string>
     <string name="update_install_started">已打开安装器，请确认安装。</string>
     <string name="update_install_not_started">无法启动安装：%1$s</string>
-    <string name="update_install_no_activity">当前没有可用于启动安装器的界面。</string>
+    <string name="update_install_no_installer">此设备上没有可用的系统安装器。</string>
     <string name="update_install_success">更新已安装。</string>
     <string name="update_install_canceled">安装已取消。</string>
     <string name="update_install_conflict">已安装的应用与该构建冲突。</string>
