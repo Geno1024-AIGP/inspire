@@ -13,6 +13,7 @@ interface AgentBackend {
     suspend fun health(): ServerInfo
     suspend fun location(): LocationInfo
     suspend fun listDirectory(directory: String): List<FileEntry>
+    suspend fun createProject(workspaceRoot: String, name: String): FileEntry
     suspend fun sessions(directory: String, limit: Int = 200): List<Session>
     suspend fun sessionStatuses(directory: String): Map<String, String>
     suspend fun createSession(

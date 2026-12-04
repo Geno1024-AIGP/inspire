@@ -90,12 +90,48 @@ class HttpTransport(
         deserialize: (String) -> T,
     ): T = deserialize(executeRaw(method, path, body, headers, readTimeoutSeconds).first)
 
+    suspend fun executeBytes(
+        method: String,
+        path: String,
+        body: ByteArray = ByteArray(0),
+        contentType: String = "application/octet-stream",
+        headers: Map<String, String> = emptyMap(),
+        readTimeoutSeconds: Long = 30L,
+    ): String = executeRawBytes(method, path, body, contentType, headers, readTimeoutSeconds).first
+
     suspend fun executeRaw(
         method: String,
         path: String,
         body: String? = null,
         headers: Map<String, String> = emptyMap(),
         readTimeoutSeconds: Long = 30L,
+    ): Pair<String, Map<String, String>> = executeRawWithBody(
+        method,
+        path,
+        headers,
+        readTimeoutSeconds,
+    ) { (body ?: "").toRequestBody(jsonMedia) }
+
+    suspend fun executeRawBytes(
+        method: String,
+        path: String,
+        body: ByteArray = ByteArray(0),
+        contentType: String = "application/octet-stream",
+        headers: Map<String, String> = emptyMap(),
+        readTimeoutSeconds: Long = 30L,
+    ): Pair<String, Map<String, String>> = executeRawWithBody(
+        method,
+        path,
+        headers,
+        readTimeoutSeconds,
+    ) { body.toRequestBody(contentType.toMediaType()) }
+
+    private suspend fun executeRawWithBody(
+        method: String,
+        path: String,
+        headers: Map<String, String>,
+        readTimeoutSeconds: Long,
+        body: () -> okhttp3.RequestBody,
     ): Pair<String, Map<String, String>> {
         // Errors must not be resumed into a cancelled continuation from an OkHttp
         // callback: that dispatches them on OkHttp's thread and can crash.
@@ -104,10 +140,9 @@ class HttpTransport(
             val reqBuilder = Request.Builder().url("$base$path")
             authHeader?.let { reqBuilder.header("Authorization", it) }
             headers.forEach { (k, v) -> reqBuilder.header(k, v) }
-            val bodyProvider: () -> okhttp3.RequestBody = { (body ?: "").toRequestBody(jsonMedia) }
             when (method) {
                 "GET" -> reqBuilder.get()
-                "POST", "PUT", "PATCH", "DELETE" -> reqBuilder.method(method, bodyProvider())
+                "POST", "PUT", "PATCH", "DELETE" -> reqBuilder.method(method, body())
                 else -> throw IllegalArgumentException("Unsupported method: $method")
             }
             val request = reqBuilder.build()

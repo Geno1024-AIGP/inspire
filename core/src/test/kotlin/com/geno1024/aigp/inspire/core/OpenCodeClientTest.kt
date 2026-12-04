@@ -29,4 +29,26 @@ class OpenCodeClientTest {
         assertFalse(sessionBelongsTo("/home/me/ws/app", "/home/me/ws/app-2"))
         assertFalse(sessionBelongsTo("/home/me/ws/app", "/home/me/ws/app/sub"))
     }
+
+    @Test
+    fun `project names are a single safe path segment`() {
+        assertTrue(isValidProjectName("my-app"))
+        assertTrue(isValidProjectName("my app"))
+        assertTrue(isValidProjectName("项目"))
+        assertFalse(isValidProjectName(""))
+        assertFalse(isValidProjectName("   "))
+        assertFalse(isValidProjectName("."))
+        assertFalse(isValidProjectName(".."))
+        assertFalse(isValidProjectName("a/b"))
+        assertFalse(isValidProjectName("a\\b"))
+    }
+
+    @Test
+    fun `project directory joins the workspace root`() {
+        assertTrue(projectDirectory("/home/me/ws", "app") == "/home/me/ws/app")
+        assertTrue(projectDirectory("/home/me/ws/", "app") == "/home/me/ws/app")
+        assertTrue(projectDirectory("/", "app") == "/app")
+        assertTrue(projectDirectory("", "app") == "/app")
+        assertTrue(projectDirectory("/home/me/ws", "  app  ") == "/home/me/ws/app")
+    }
 }

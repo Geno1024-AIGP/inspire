@@ -54,6 +54,14 @@
     <string name="loading_folders">Loading folders…</string>
     <string name="folders">Folders</string>
     <string name="last_project">Last used</string>
+    <string name="new_project">New project</string>
+    <string name="new_project_name">Project name</string>
+    <string name="new_project_name_hint">my-app</string>
+    <string name="create">Create</string>
+    <string name="new_project_name_required">Enter a project name.</string>
+    <string name="new_project_name_invalid">A name cannot contain path separators or be . or ..</string>
+    <string name="new_project_exists">A project named “%1$s” already exists.</string>
+    <string name="new_project_failed">Could not create the project: %1$s</string>
 
     <!-- Sessions -->
     <string name="sessions">Sessions</string>

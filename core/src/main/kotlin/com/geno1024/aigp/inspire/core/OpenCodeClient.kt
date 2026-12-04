@@ -73,6 +73,24 @@ class OpenCodeClient(
         }
     }
 
+    override suspend fun createProject(workspaceRoot: String, name: String): FileEntry {
+        val absolute = projectDirectory(workspaceRoot, name)
+        val placeholder = "$absolute/.gitkeep"
+        transport.executeBytes(
+            "POST",
+            "/api/experimental/fs/write${transport.query(mapOf("path" to placeholder))}",
+            body = ByteArray(0),
+            contentType = "application/octet-stream",
+            headers = transport.headersFor(workspaceRoot.trimEnd('/').ifEmpty { "/" }),
+        )
+        return FileEntry(
+            name = name.trim(),
+            path = name.trim(),
+            absolutePath = absolute,
+            isDirectory = true,
+        )
+    }
+
     override suspend fun sessions(directory: String, limit: Int): List<Session> =
         transport.execute(
             "GET",
@@ -327,6 +345,21 @@ class OpenCodeClient(
 internal fun sessionBelongsTo(directory: String, sessionDirectory: String): Boolean {
     if (sessionDirectory.isBlank()) return true
     return sessionDirectory.normalizedDirectory() == directory.normalizedDirectory()
+}
+
+/** A single path segment: no separators, not blank, not the dot entries. */
+internal fun isValidProjectName(name: String): Boolean {
+    val trimmed = name.trim()
+    return trimmed.isNotEmpty() && trimmed != "." && trimmed != ".." &&
+        '/' !in trimmed && '\\' !in trimmed
+}
+
+/** Absolute directory for a new project under [workspaceRoot]. */
+internal fun projectDirectory(workspaceRoot: String, name: String): String {
+    require(isValidProjectName(name)) { "Invalid project name" }
+    val root = workspaceRoot.trimEnd('/').ifEmpty { "/" }
+    val safeName = name.trim()
+    return if (root == "/") "/$safeName" else "$root/$safeName"
 }
 
 private fun String.normalizedDirectory(): String =

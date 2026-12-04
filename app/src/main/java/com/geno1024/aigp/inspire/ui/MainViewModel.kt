@@ -89,6 +89,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _drawerProjectsLoading = MutableStateFlow(false)
     val drawerProjectsLoading: StateFlow<Boolean> = _drawerProjectsLoading.asStateFlow()
 
+    private val _creatingProject = MutableStateFlow(false)
+    val creatingProject: StateFlow<Boolean> = _creatingProject.asStateFlow()
+
+    private val _createProjectError = MutableStateFlow<String?>(null)
+    val createProjectError: StateFlow<String?> = _createProjectError.asStateFlow()
+
     private val _project = MutableStateFlow<ProjectRef?>(null)
     val project: StateFlow<ProjectRef?> = _project.asStateFlow()
 
@@ -421,6 +427,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _drawerProjectsLoading.value = false
             }
         }
+    }
+
+    /**
+     * Creates a project folder under the current workspace root, then opens it.
+     *
+     * The backend has no "create project" call, so this materialises the folder
+     * with a placeholder file. A name that already exists is rejected instead of
+     * silently reopening the old project.
+     */
+    fun createProject(name: String, onCreated: () -> Unit = {}) {
+        if (_creatingProject.value) return
+        val trimmed = name.trim()
+        val workspace = _workspaceRoot.value.trim().trimEnd('/').ifBlank { "/" }
+        val c = client ?: return
+        val invalid = when {
+            trimmed.isBlank() -> app.getString(R.string.new_project_name_required)
+            trimmed == "." || trimmed == ".." -> app.getString(R.string.new_project_name_invalid)
+            '/' in trimmed || '\\' in trimmed -> app.getString(R.string.new_project_name_invalid)
+            else -> null
+        }
+        if (invalid != null) {
+            _createProjectError.value = invalid
+            return
+        }
+        _createProjectError.value = null
+        _creatingProject.value = true
+        viewModelScope.launch {
+            try {
+                val created = withContext(Dispatchers.IO) {
+                    val exists = c.listDirectory(workspace)
+                        .any { it.isDirectory && it.name == trimmed }
+                    if (exists) null else c.createProject(workspace, trimmed)
+                }
+                if (created == null) {
+                    _createProjectError.value = app.getString(R.string.new_project_exists, trimmed)
+                    return@launch
+                }
+                _drawerProjects.value = (_drawerProjects.value + created)
+                    .distinctBy { it.absolutePath }
+                    .sortedBy { it.name.lowercase() }
+                onCreated()
+                openProject(created.absolutePath)
+            } catch (e: Throwable) {
+                _createProjectError.value = app.getString(R.string.new_project_failed, describe(e))
+            } finally {
+                _creatingProject.value = false
+            }
+        }
+    }
+
+    fun clearCreateProjectError() {
+        _createProjectError.value = null
     }
 
     private fun loadFolders(path: String) {
